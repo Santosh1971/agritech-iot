@@ -33,8 +33,10 @@
 // 0.4.9: core auto-reconnect back on (0.4.8 turned it off and STA connects
 // then failed every time on the bench); the explicit disconnects stay.
 // 0.4.10: RTC set from NTP (IST) whenever on WiFi; resync every 6 h.
+// 0.4.11: no false "RTC not set" (cached clock, I2C retries); NTP only when
+// the RTC has no time or weekly (saved in NVS), 4 s per try, retry in 30 min.
 #ifndef FIRMWARE_VERSION
-#define FIRMWARE_VERSION "0.4.10"
+#define FIRMWARE_VERSION "0.4.11"
 #endif
 
 // Same broker FG1 already points at.

@@ -22,24 +22,40 @@ public:
   // battery) reads this as halted, which is the "RTC not set, schedules
   // won't trigger" signal shown on the Dashboard.
   bool isRunning() {
-    uint8_t raw;
-    if (!_readReg(0, raw)) return false;
-    return (raw & 0x80) == 0;
+    // 0.4.11: cached. Re-read from the chip at most once a minute, with
+    // retries, and a failed read keeps the last good answer -- one I2C
+    // glitch used to show "RTC not set" in the app (tester, office WiFi).
+    uint32_t ms = millis();
+    if (!_runningKnown || ms - _lastCheckMs > 60000UL) {
+      _lastCheckMs = ms;
+      uint8_t raw;
+      for (uint8_t i = 0; i < 3; i++) {
+        if (_readReg(0, raw)) { _running = (raw & 0x80) == 0; _runningKnown = true; break; }
+        delay(2);
+      }
+      // Hourly, re-base now() on the chip (keeps millis() drift out).
+      if (_running && ms - _lastResyncMs > 3600000UL) _resync();
+    }
+    return _runningKnown && _running && _haveTime;
   }
 
+  bool hasTime() const { return _haveTime; }
+
+  // From the clock kept by now() (based on the last good chip read), not a
+  // fresh I2C read on every status message (0.4.11).
   String dateString() {
-    struct tm t;
-    if (!_readFull(t)) return "--/--/----";
+    if (!_haveTime) return "--/--/----";
+    time_t t = now(); struct tm tm; gmtime_r(&t, &tm);
     char buf[11];
-    snprintf(buf, sizeof(buf), "%02d/%02d/%04d", t.tm_mday, t.tm_mon + 1, t.tm_year + 1900);
+    snprintf(buf, sizeof(buf), "%02d/%02d/%04d", tm.tm_mday, tm.tm_mon + 1, tm.tm_year + 1900);
     return String(buf);
   }
 
   String timeString() {
-    struct tm t;
-    if (!_readFull(t)) return "--:--";
+    if (!_haveTime) return "--:--";
+    time_t t = now(); struct tm tm; gmtime_r(&t, &tm);
     char buf[6];
-    snprintf(buf, sizeof(buf), "%02d:%02d", t.tm_hour, t.tm_min);
+    snprintf(buf, sizeof(buf), "%02d:%02d", tm.tm_hour, tm.tm_min);
     return String(buf);
   }
 
@@ -51,13 +67,16 @@ public:
   // cancel out. Do not "fix" this to a real timezone conversion on only
   // one side — that would shift every scheduled time by the local
   // UTC offset.
-  void syncFromUnix(uint32_t unixTime) {
+  void syncFromUnix(uint32_t unixTime, const char* source = "phone") {
     time_t t = (time_t)unixTime;
     struct tm utc;
     gmtime_r(&t, &utc);
-    _writeFull(utc);
-    _resync();
-    Serial.printf("[RTC] Synced from phone — %s %s\n", dateString().c_str(), timeString().c_str());
+    _writeFull(utc);   // writing the seconds register also clears CH (starts the chip)
+    if (!_resync()) {  // chip unreadable right now: still use the time we were given
+      _baseEpoch = t; _baseMillis = millis(); _haveTime = true;
+    }
+    _running = true; _runningKnown = true; _lastCheckMs = millis();
+    Serial.printf("[RTC] Synced from %s — %s %s\n", source, dateString().c_str(), timeString().c_str());
   }
 
 private:
@@ -106,12 +125,22 @@ private:
 
   bool _resync() {
     struct tm t;
-    if (!_readFull(t)) return false;
-    _baseEpoch = mktime(&t);
-    _baseMillis = millis();
-    return true;
+    for (uint8_t i = 0; i < 3; i++) {
+      if (_readFull(t) && t.tm_mon >= 0 && t.tm_mon < 12 && t.tm_mday >= 1 && t.tm_mday <= 31 &&
+          t.tm_hour < 24 && t.tm_min < 60) {
+        _baseEpoch = mktime(&t);
+        _baseMillis = millis();
+        _lastResyncMs = _baseMillis;
+        _haveTime = true;
+        return true;
+      }
+      delay(2);
+    }
+    return false;
   }
 
   time_t _baseEpoch = 0;
   uint32_t _baseMillis = 0;
+  bool _haveTime = false, _running = false, _runningKnown = false;
+  uint32_t _lastCheckMs = 0, _lastResyncMs = 0;
 };
