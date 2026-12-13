@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+
+import '../services/account.dart';
 
 import '../services/node_store.dart';
 import 'node_screen.dart';
@@ -13,6 +16,7 @@ class SettingsTab extends StatefulWidget {
 class _SettingsTabState extends State<SettingsTab> {
   Map<String, dynamic>? c;
   Map<String, dynamic>? dev;
+  String? loadErr;
   final _f = <String, TextEditingController>{};
 
   TextEditingController f(String k, [Object? init]) =>
@@ -25,10 +29,12 @@ class _SettingsTabState extends State<SettingsTab> {
   }
 
   Future<void> _load() async {
+    if (mounted && loadErr != null) setState(() => loadErr = null);
     final r = await widget.ctl.send({'cmd': 'get_config'});
     final d = await widget.ctl.send({'cmd': 'device_info'});
     if (!mounted) return;
     setState(() {
+      if (r['ok'] != true && c == null) loadErr = '${r['err'] ?? 'no reply from the node'}';
       if (r['ok'] == true) {
         c = Map<String, dynamic>.from(r['data']);
         _f.clear();
@@ -43,12 +49,45 @@ class _SettingsTabState extends State<SettingsTab> {
   }
 
   int _i(String k) => int.tryParse(f(k).text) ?? 0;
+
+  /// Asks the node for a fresh scan and fetches the cached result a few
+  /// seconds later. A phone on the node's SoftAP may drop out briefly while
+  /// the radio scans, so the fetch is retried (WM2-004).
+  Future<List<Map<String, dynamic>>> _scan(BuildContext context) async {
+    List<Map<String, dynamic>> nets(Map r) =>
+        ((r['data']?['networks'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Scanning for WiFi networks...')));
+    final first = await widget.ctl.send({'cmd': 'wifi_scan'}, timeout: const Duration(seconds: 8));
+    var found = nets(first);
+    for (var i = 0; i < 4; i++) {
+      await Future.delayed(const Duration(seconds: 3));
+      final r = await widget.ctl.send({'cmd': 'wifi_scan', 'refresh': false}, timeout: const Duration(seconds: 6));
+      if (r['ok'] == true) {
+        found = nets(r);
+        if (r['data']?['scanning'] != true && found.isNotEmpty) break;
+      }
+    }
+    return found;
+  }
   double _d(String k) => double.tryParse(f(k).text) ?? 0;
 
   @override
   Widget build(BuildContext context) {
     final cfg = c;
-    if (cfg == null) return const Center(child: CircularProgressIndicator());
+    if (cfg == null) {
+      return Center(
+        child: loadErr == null
+            ? const CircularProgressIndicator()
+            : Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Text('Could not load the settings: $loadErr', textAlign: TextAlign.center),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('Retry')),
+                ]),
+              ),
+      );
+    }
     final valves = (cfg['valves'] as List).map((e) => Map<String, dynamic>.from(e)).toList();
     final flow = (cfg['flow'] as List).map((e) => Map<String, dynamic>.from(e)).toList();
     final t = Theme.of(context).textTheme;
@@ -73,19 +112,43 @@ class _SettingsTabState extends State<SettingsTab> {
           ),
         );
 
+    // Web app (through the server): broker, forgetting WiFi and bench mode are for admins.
+    final fullControl = !kIsWeb || Account.instance.isAdmin;
     return RefreshIndicator(
       onRefresh: _load,
       child: ListView(padding: const EdgeInsets.all(12), children: [
         section('Farm WiFi', [
+          Builder(builder: (_) {
+            // Live result of the node's WiFi join (state.wifi: ip / join / error).
+            final w = (widget.ctl.state?['wifi'] as Map?) ?? {};
+            final ip = '${w['ip'] ?? ''}';
+            final text = ip.isNotEmpty
+                ? 'Connected to the farm WiFi ($ip)'
+                : w['join'] == 'joining'
+                    ? 'Joining the farm WiFi...'
+                    : w['error'] != null
+                        ? 'Not connected: ${w['error']}'
+                        : 'Not connected to the farm WiFi';
+            return SizedBox(
+              width: double.infinity,
+              child: Text(text,
+                  style: TextStyle(
+                      color: ip.isNotEmpty ? Colors.green.shade700 : w['error'] != null ? Colors.red.shade700 : null,
+                      fontWeight: FontWeight.w600)),
+            );
+          }),
           field('ssid', 'SSID', cfg['ssid'], w: 200),
           field('wpass', 'Password', '', secret: true, w: 200),
           TextButton.icon(
             icon: const Icon(Icons.wifi_find),
             label: const Text('Scan'),
             onPressed: () async {
-              final r = await widget.ctl.send({'cmd': 'wifi_scan'}, timeout: const Duration(seconds: 15));
-              final nets = ((r['data']?['networks'] as List?) ?? []).map((e) => Map<String, dynamic>.from(e)).toList();
-              if (!context.mounted || nets.isEmpty) return;
+              final nets = await _scan(context);
+              if (!context.mounted) return;
+              if (nets.isEmpty) {
+                showReply(context, {'ok': false, 'err': 'no networks found; try Scan again'}, '');
+                return;
+              }
               final pick = await showDialog<String>(
                 context: context,
                 builder: (ctx) => SimpleDialog(title: const Text('Networks'), children: [
@@ -96,7 +159,39 @@ class _SettingsTabState extends State<SettingsTab> {
               if (pick != null) setState(() => f('ssid').text = pick);
             },
           ),
-        ], () => _send({'cmd': 'wifi_config', 'ssid': f('ssid').text.trim(), 'pass': f('wpass').text}, 'WiFi saved; node is joining')),
+        ], () => f('ssid').text.trim().isEmpty
+            ? showReply(context, {'ok': false, 'err': 'WiFi name is empty: tap Scan and pick the network'}, '')
+            : _send({'cmd': 'wifi_config', 'ssid': f('ssid').text.trim(), 'pass': f('wpass').text}, 'WiFi saved; node is joining. Once it joins, its own WiFi closes after 1 min: put the phone back on the farm WiFi.')),
+        // Kept apart from Save and named for what it does: "Disconnect WiFi"
+        // next to Save was tapped as "disconnect my phone" and made the node
+        // forget the farm WiFi right after joining it (Avinash, 2026-11-13).
+        if (fullControl)
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
+            icon: const Icon(Icons.wifi_off, size: 18),
+            label: const Text('Forget farm WiFi on the node...'),
+            onPressed: () async {
+              final net = '${cfg['ssid'] ?? ''}';
+              final ok = await showDialog<bool>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: Text('Make the node forget ${net.isEmpty ? 'its farm WiFi' : net}?'),
+                  content: const Text('The NODE leaves the farm WiFi and stops reporting to the cloud. It stays on its own '
+                      'WiFi (WM2-xxxxxxxx) until you save a farm WiFi again.\n\n'
+                      'To take only your phone off the node\'s WiFi, use the phone\'s WiFi settings instead.'),
+                  actions: [
+                    FilledButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Keep it')),
+                    TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Forget')),
+                  ],
+                ),
+              );
+              if (ok == true) await _send({'cmd': 'wifi_forget'}, 'Farm WiFi forgotten; node is on its own WiFi');
+            },
+          ),
+        ),
+        if (fullControl)
         section('MQTT broker (node)', [
           SizedBox(
             width: 220,
@@ -115,50 +210,54 @@ class _SettingsTabState extends State<SettingsTab> {
               padding: const EdgeInsets.only(top: 18),
               child: Text('now: ${dev!['broker']} ${dev!['mqtt'] == true ? 'connected' : 'not connected'}'),
             ),
-          if (cfg['broker'] != 'girish') ...[
-            field('ahost', 'AgriSense host', cfg['ag_host'], w: 220),
-            field('aport', 'Port', cfg['ag_port'], num: true, w: 90),
-            field('auser', 'User', cfg['ag_user']),
-            field('apass', 'Password (blank = unchanged)', '', secret: true, w: 200),
-            field('aid', 'Device ID', cfg['ag_id'], w: 140),
-          ] else ...[
-            field('mhost', 'Girish host', cfg['mqtt_host'], w: 220),
-            field('mport', 'Port', cfg['mqtt_port'], num: true, w: 90),
-            field('muser', 'User', cfg['mqtt_user']),
-            field('mpass', 'Password (blank = unchanged)', '', secret: true, w: 200),
-            field('farm', 'Farm', cfg['farm'], w: 100),
+          if (cfg['broker'] != 'girish')
+            Padding(
+              padding: const EdgeInsets.only(top: 18),
+              child: Text('Built-in login. Device ID ${cfg['ag_id'] ?? ''}'),
+            )
+          else ...[
             field('zone', 'Zone', cfg['zone'], w: 80),
             field('node', 'Node', cfg['node'], w: 80),
           ],
         ], () {
           final ag = cfg['broker'] != 'girish';
-          final pw = ag ? f('apass').text : f('mpass').text;
-          _send(
-              ag
-                  ? {
-                      'cmd': 'mqtt_config',
-                      'broker': 'agrisense',
-                      'host': f('ahost').text.trim(),
-                      'port': _i('aport'),
-                      'user': f('auser').text.trim(),
-                      'ag_id': f('aid').text.trim(),
-                      if (pw.isNotEmpty) 'pass': pw,
-                    }
-                  : {
-                      'cmd': 'mqtt_config',
-                      'broker': 'girish',
-                      'host': f('mhost').text.trim(),
-                      'port': _i('mport'),
-                      'user': f('muser').text.trim(),
-                      'farm': f('farm').text.trim(),
-                      'zone': f('zone').text.trim(),
-                      'node': f('node').text.trim(),
-                      if (pw.isNotEmpty) 'pass': pw,
-                    },
-              'Saved: node now uses the ${ag ? 'AgriSense' : 'Girish'} broker');
+          _send({
+            'cmd': 'mqtt_config',
+            'broker': ag ? 'agrisense' : 'girish',
+            if (!ag) 'zone': f('zone').text.trim(),
+            if (!ag) 'node': f('node').text.trim(),
+          }, 'Saved: node now uses the ${ag ? 'AgriSense' : 'Girish'} broker');
           widget.ctl.entry.broker = ag ? 'agrisense' : 'girish';
+          if (!ag) {
+            widget.ctl.entry.zone = f('zone').text.trim();
+            widget.ctl.entry.node = f('node').text.trim();
+          }
           widget.ctl.store.save();
         }),
+        if (fullControl)
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Bench test', style: t.titleMedium),
+              const SizedBox(height: 4),
+              Text(
+                  (widget.ctl.state?['bench_s'] as num? ?? 0) > 0
+                      ? 'Bench mode ON for ${((widget.ctl.state!['bench_s'] as num) / 60).ceil()} more min: valves switch without 12V.'
+                      : 'Valves need 12V on J6. Bench mode lets them switch on programmer power for 60 min '
+                          '(LEDs on the valve outputs blink on each open/close pulse). Ends at reboot.',
+                  style: t.bodySmall),
+              Wrap(spacing: 8, children: [
+                FilledButton.tonal(
+                    onPressed: () => _send({'cmd': 'bench', 'on': true, 'minutes': 60}, 'Bench mode on for 60 min'),
+                    child: const Text('Bench mode on')),
+                TextButton(
+                    onPressed: () => _send({'cmd': 'bench', 'on': false}, 'Bench mode off'),
+                    child: const Text('Off')),
+              ]),
+            ]),
+          ),
+        ),
         section('Reporting', [
           field('act', 'Active interval s (30-1800)', cfg['active_s'], num: true, w: 200),
           field('hb', 'Heartbeat s (60-14400)', cfg['heartbeat_s'], num: true, w: 200),
@@ -189,6 +288,18 @@ class _SettingsTabState extends State<SettingsTab> {
             }, 'Flow sensors saved')),
         section('Options', [
           SizedBox(
+            width: 260,
+            child: DropdownButtonFormField<bool>(
+              value: cfg['ps_fitted'] != false,
+              decoration: const InputDecoration(labelText: 'Pressure switch'),
+              items: const [
+                DropdownMenuItem(value: true, child: Text('Fitted on this node')),
+                DropdownMenuItem(value: false, child: Text('Not fitted: no interlock')),
+              ],
+              onChanged: (v) => cfg['ps_fitted'] = v,
+            ),
+          ),
+          SizedBox(
             width: 220,
             child: DropdownButtonFormField<bool>(
               value: cfg['sequential'] == true,
@@ -207,6 +318,7 @@ class _SettingsTabState extends State<SettingsTab> {
           await _send({
             'cmd': 'set_options',
             'sequential': cfg['sequential'] == true,
+            'ps_fitted': cfg['ps_fitted'] != false,
             'ps_settle_s': _d('settle'),
             'tz_min': _i('tz'),
           }, 'Options saved');

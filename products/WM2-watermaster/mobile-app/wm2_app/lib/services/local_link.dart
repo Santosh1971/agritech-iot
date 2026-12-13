@@ -22,7 +22,9 @@ class LocalLink with ReplyMatcher implements NodeLink {
   final _conn = StreamController<bool>.broadcast();
 
   @override
-  String get kind => 'Local';
+  // How the phone reaches the node, in the user's words: through the node's
+  // own WiFi (SoftAP, 192.168.4.1) or both on the same farm/office WiFi.
+  String get kind => host.startsWith('192.168.4.1') ? "node's own WiFi" : 'same WiFi';
   @override
   Stream<Map<String, dynamic>> get state => _state.stream;
   @override
@@ -82,7 +84,7 @@ class LocalLink with ReplyMatcher implements NodeLink {
       {Duration timeout = const Duration(seconds: 12)}) async {
     if (_ch == null) return {'ok': false, 'err': 'not connected'};
     final id = nextId();
-    final msg = {...cmd, 'id': id, 'src': 'app'};
+    final msg = {...cmd, 'id': id, 'src': 'app', 'ts': DateTime.now().millisecondsSinceEpoch ~/ 1000};
     final f = awaitReply(id, timeout);
     _ch!.sink.add(jsonEncode(msg));
     return f;

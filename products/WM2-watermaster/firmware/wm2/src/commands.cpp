@@ -10,6 +10,8 @@
 #include "net.h"
 #include "settings.h"
 #include "timeutil.h"
+#include "web.h"
+#include "zone.h"
 #include "wm2_pins.h"
 
 using namespace wm2core;
@@ -41,22 +43,48 @@ String dispatchCommand(const String& json, const char* via) {
   bool saveCfg = false, coreCfg = false;
   JsonObject data = resp["data"].to<JsonObject>();
 
-  if (cmd == "wifi_scan") {  // slow: run without holding the lock
-    net::scanStart();
-    uint32_t t0 = millis();
-    while (!net::scanResult(data["networks"].to<JsonArray>()) && millis() - t0 < 8000) delay(100);
+  // A command the broker held while the node was offline can arrive hours
+  // late (the session is kept so commands are not lost). Actions sent more
+  // than 5 min ago are refused; reads (get_*, device_info, wifi_scan) still run.
+  // The app stamps "ts" (UTC seconds); commands without it are not checked.
+  uint32_t sentAt = in["ts"] | 0;
+  if (sentAt && !strcmp(via, "mqtt") && timeValid() && nowUtc() > sentAt + 300 && !cmd.startsWith("get_") &&
+      cmd != "device_info" && cmd != "wifi_scan") {
+    resp["ok"] = false;
+    resp["err"] = "stale command (sent " + String((nowUtc() - sentAt) / 60) + " min ago), not done";
+    String s;
+    serializeJson(resp, s);
+    Serial.printf("[cmd] ignored stale %s from %s, %lu s old\n", cmd.c_str(), src, (unsigned long)(nowUtc() - sentAt));
+    return s;
+  }
+
+  if (cmd == "wifi_scan") {
+    // Replies at once with the cached list; "refresh" (default) starts a new
+    // scan whose result is pushed as {"type":"wifi_scan"} and cached (WM2-004).
+    if (in["refresh"] | true) net::scanRequest();
+    net::scanCached(data["networks"].to<JsonArray>());
+    data["age_s"] = net::scanAgeS();
+    data["scanning"] = net::scanBusy();
     resp["ok"] = true;
     String s;
     serializeJson(resp, s);
     return s;
   }
 
-  Lock lock;
+  TryLock lock(3000);
+  if (!lock.ok) {
+    resp["ok"] = false;
+    resp["err"] = "node busy, try again";
+    String s;
+    serializeJson(resp, s);
+    return s;
+  }
 
   if (cmd == "get_state") {
     buildState(data);
   } else if (cmd == "device_info") {
     data["fw"] = FW_VERSION;
+    data["ota"] = web::otaEnabled();  // firmware update over WiFi available
     data["chip"] = ESP.getChipModel();
     data["mac"] = WiFi.macAddress();
     data["flash_mb"] = ESP.getFlashChipSize() / (1024 * 1024);
@@ -79,7 +107,9 @@ String dispatchCommand(const String& json, const char* via) {
     // Bulk settings change, same keys as get_config (app settings screen).
     cfg.fromJson(in["config"].as<JsonObjectConst>());
     saveCfg = coreCfg = true;
-    if (!in["config"]["ssid"].isNull() || !in["config"]["mqtt_host"].isNull()) net::reconfigure();
+    if (!in["config"]["ssid"].isNull() || !in["config"]["broker"].isNull() || !in["config"]["zone"].isNull() ||
+        !in["config"]["node"].isNull())
+      net::reconfigure();
   } else if (cmd == "valve_open") {
     int v = valveArg(in);
     uint32_t sec = (uint32_t)((in["minutes"] | 0.0f) * 60);
@@ -170,7 +200,7 @@ String dispatchCommand(const String& json, const char* via) {
     }
   } else if (cmd == "set_options") {
     JsonDocument c;
-    for (const char* k : {"sequential", "day_start_hour", "tz_min", "ps_settle_s", "low_pct", "high_pct",
+    for (const char* k : {"sequential", "ps_fitted", "day_start_hour", "tz_min", "ps_settle_s", "low_pct", "high_pct",
                           "imbalance_pct", "alarm_delay_s", "bypass_default_min"})
       if (!in[k].isNull()) c[k] = in[k];
     cfg.fromJson(c.as<JsonObjectConst>());
@@ -190,35 +220,73 @@ String dispatchCommand(const String& json, const char* via) {
     if (e < 1735689600) { ok = false; err = "epoch (UTC seconds) required"; }
     else setTimeUtc(e, src);
   } else if (cmd == "wifi_config") {
-    cfg.ssid = in["ssid"] | "";
-    cfg.pass = in["pass"] | "";
-    saveCfg = true;
-    net::reconfigure();
+    String ssid = in["ssid"] | "";
+    ssid.trim();
+    if (!ssid.length()) {
+      // A blank name would leave the node on its SoftAP for good; forgetting
+      // the farm WiFi is wifi_forget ("Disconnect WiFi") only.
+      ok = false;
+      err = "WiFi name is empty: pick a network with Scan";
+    } else {
+      cfg.ssid = ssid;
+      cfg.pass = in["pass"] | "";
+      saveCfg = true;
+      net::reconfigure();
+      JsonDocument e;
+      e["event"] = "wifi";
+      e["what"] = "saved";
+      e["ssid"] = ssid;
+      e["src"] = src;
+      emitEvent(e);
+    }
   } else if (cmd == "mqtt_config") {
-    // {"broker":"agrisense"|"girish", "host","port","user","pass", ...}. Without
-    // "broker", the fields go to the active profile. farm/zone/node and ag_id
-    // set the topic names.
+    // {"broker":"agrisense"|"girish", "zone","node"}. Host, port and login are
+    // fixed per profile; any other keys are ignored.
     JsonDocument c;
-    String which = in["broker"] | cfg.brokerName();
-    bool ag = which != "girish";
-    c["broker"] = ag ? "agrisense" : "girish";
-    const char* pre = ag ? "ag_" : "mqtt_";
-    for (const char* k : {"host", "port", "user", "pass"})
-      if (!in[k].isNull()) c[String(pre) + k] = in[k];
-    for (const char* k : {"mqtt_host", "mqtt_port", "mqtt_user", "mqtt_pass", "ag_host", "ag_port", "ag_user",
-                          "ag_pass", "ag_id", "farm", "zone", "node"})
-      if (!in[k].isNull()) c[k] = in[k];
+    if (!in["broker"].isNull()) c["broker"] = strcmp(in["broker"] | "", "girish") ? "agrisense" : "girish";
+    for (const char* k : {"zone", "node"})
+      if (strlen(in[k] | "") > 0) c[k] = in[k];
     cfg.fromJson(c.as<JsonObjectConst>());
     saveCfg = true;
     data["broker"] = cfg.brokerName();
     data["base"] = cfg.base();
     net::reconfigure();
+  } else if (cmd == "wifi_forget") {
+    net::forgetWifi();
+    JsonDocument e;
+    e["event"] = "wifi";
+    e["what"] = "forgotten";
+    e["src"] = src;
+    emitEvent(e);
   } else if (cmd == "softap_on") {
     net::startAp(in["minutes"] | 15);
+  } else if (cmd == "set_seq") {
+    // Zone turns (leader node): {"turns":[["WM2_A98803E8:1","WM2_0D4D4FB0:2"],["WM2_...:1"]]}
+    if (!zone::setTurns(in["turns"], in["ips"], err)) ok = false;
+    else {
+      saveCfg = true;
+      if (cfg.seqTurns.length() && !cfg.core.psFitted) data["warning"] = "this node has no pressure switch: water is judged from flow";
+    }
+  } else if (cmd == "zone_leave") {
+    zone::leave();
+  } else if (cmd == "identify") {
+    // Blink every LED together for a while so the user can see which board this is.
+    uint32_t sec = constrain((int)(in["seconds"] | 20), 0, 120);
+    hw::ledsIdentify(sec);
+    Serial.printf("[identify] blinking all LEDs for %lu s\n", (unsigned long)sec);
+    data["seconds"] = sec;
+  } else if (cmd == "bench") {
+    // {"on":true,"minutes":60}: valves switch without 12V for bench checks.
+    bool on = in["on"] | true;
+    uint32_t m = constrain((int)(in["minutes"] | 60), 1, 240);
+    hw::benchSet(on ? m : 0);
+    if (on) hw::valveResync();  // re-send the current valve states as pulses
+    Serial.printf("[bench] mode %s\n", on ? "ON: valves switch without 12V, no battery safe-close" : "off");
+    data["bench_s"] = hw::benchLeftS();
   } else if (cmd == "valve_test") {
     int v = valveArg(in);
     if (v < 0) { ok = false; err = "valve must be 1 or 2"; }
-    else if (hw::battVolts() < 9) { ok = false; err = "needs 12V on J6"; }
+    else if (hw::battVolts() < 6.5f && !hw::benchLeftS()) { ok = false; err = "needs 12V on J6 (or bench mode)"; }
     else {
       hw::valvePulseRaw(v, true);
       delay((uint32_t)(cfg.gapS * 1000));
@@ -259,6 +327,8 @@ String dispatchCommand(const String& json, const char* via) {
     }
     data["ms"] = ms;
     data["samples"] = samples;
+    data["batt_pin_mv"] = roundf(hw::battPinMv());
+    data["batt_over_range"] = hw::battOverRange();
   } else if (cmd == "clear_history") {
     history::wipe();
   } else if (cmd == "reboot") {
@@ -279,7 +349,7 @@ String dispatchCommand(const String& json, const char* via) {
   if (!ok) resp["err"] = err;
   if (data.size() == 0) resp.remove("data");
   if (ok && cmd != "get_state" && cmd != "get_history" && cmd != "get_events" && cmd != "get_config" &&
-      cmd != "device_info" && cmd != "get_days" && cmd != "get_program" && cmd != "wifi_scan")
+      cmd != "device_info" && cmd != "get_days" && cmd != "get_program" && cmd != "wifi_scan" && cmd != "diag_inputs")
     stateChanged();
   String s;
   serializeJson(resp, s);

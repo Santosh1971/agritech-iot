@@ -1,4 +1,23 @@
 #pragma once
+
+// The two broker profiles are fixed: the user only picks AgriSense or Girish
+// (and zone/node for Girish). Logins are compiled in at build time by
+// wm2_secrets.py from env vars / ~/.config/agrisense files (CI: GitHub
+// secrets), never from the repo, which is public.
+#ifndef WM2_AG_PASS
+#define WM2_AG_PASS ""
+#endif
+#ifndef WM2_GR_USER
+#define WM2_GR_USER ""
+#endif
+#ifndef WM2_GR_PASS
+#define WM2_GR_PASS ""
+#endif
+#define AG_HOST "mqtt.agrisenseandcontrol.in"
+#define AG_USER "wm2-device"
+#define GR_HOST "mqtt.grty.co.in"
+#define GR_FARM "girish"
+#define BROKER_PORT 1883
 // All node settings, saved as /config.json in LittleFS. Changed by commands
 // (MQTT, app, web page, SoftAP, serial) and kept across power loss.
 #include <Arduino.h>
@@ -8,20 +27,20 @@
 
 struct Settings {
   // identity: topics are <farm>/wm2/<zone>/<node>/...
-  String farm = "girish";
+  String farm = GR_FARM;      // fixed
   String zone = "z1";
   String node = "n1";
   // network
   String ssid, pass;
-  // MQTT: two broker profiles, one active.
+  // MQTT: two fixed broker profiles, one active.
   uint8_t broker = 0;         // 0 = AgriSense, 1 = Girish (customer's own)
-  String agHost = "mqtt.agrisenseandcontrol.in";
-  uint16_t agPort = 1883;
-  String agUser, agPass;
-  String agId;                // empty = "WM2_" + last 4 MAC bytes (8 hex)
-  String mqttHost = "mqtt.grty.co.in";  // Girish profile
-  uint16_t mqttPort = 1883;
-  String mqttUser, mqttPass;
+  // Zone turns (see zone.h). Leader: the turns as JSON text,
+  // [["WM2_A98803E8:1","WM2_0D4D4FB0:2"],["WM2_...:1"]]; "" = not a leader.
+  // Member: the leader that lists this node and which valves (bit0 V1, bit1 V2).
+  String seqTurns;
+  String seqIps;   // leader: {"WM2_A98803E8":"192.168.1.20",...} from the app, so it can reach members directly
+  String seqLeader;
+  uint8_t seqMask = 0;
   String apPass;              // empty = "wm2-" + last 4 hex of MAC
   int16_t tzMin = 330;        // IST
   // reporting
@@ -56,11 +75,13 @@ struct Settings {
   String apSsid() const;    // WM2-A98803E8 (MAC based, so it can be typed as the device ID)
   String base() const;      // agrisense/WM2/WM2_A98803E8/  or  girish/wm2/z1/n1/
   String deviceId() const;  // WM2_A98803E8
-  // Active broker profile
-  const String& brokerHost() const { return broker == 0 ? agHost : mqttHost; }
-  uint16_t brokerPort() const { return broker == 0 ? agPort : mqttPort; }
-  const String& brokerUser() const { return broker == 0 ? agUser : mqttUser; }
-  const String& brokerPass() const { return broker == 0 ? agPass : mqttPass; }
+  // Active broker profile (all fixed; see top of file)
+  const char* brokerHost() const { return broker == 0 ? AG_HOST : GR_HOST; }
+  uint16_t brokerPort() const { return BROKER_PORT; }
+  const char* brokerUser() const { return broker == 0 ? AG_USER : WM2_GR_USER; }
+  const char* brokerPass() const { return broker == 0 ? WM2_AG_PASS : WM2_GR_PASS; }
+  static bool agLoginBuiltIn() { return WM2_AG_PASS[0] != 0; }
+  static bool grLoginBuiltIn() { return WM2_GR_USER[0] != 0; }
   const char* brokerName() const { return broker == 0 ? "agrisense" : "girish"; }
 };
 

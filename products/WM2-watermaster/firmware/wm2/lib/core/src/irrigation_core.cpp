@@ -131,6 +131,8 @@ void Core::_rollDay(uint32_t newDay) {
     }
     s.runSec = 0;
     s.runL = 0;
+    s.manualSec = 0;
+    s.manualL = 0;
     s.done = false;
   }
   for (int i = 0; i < NUM_FLOW; i++) _dayL[i] = 0;
@@ -144,7 +146,7 @@ void Core::_learn(const Inputs& in, float dt) {
     if (v < 0) continue;
     const ValveState& s = _vs[v];
     // Steady flow only: valve open with water for 2+ minutes, not on bypass alone.
-    if (s.open && in.ps && s.openSec >= 120) {
+    if (s.open && (cfg.psFitted ? in.ps : _water) && s.openSec >= 120) {
       _learnSum[i] += in.lpm[i] * dt;
       _learnSec[i] += dt;
     }
@@ -193,7 +195,7 @@ void Core::_alarms(const Inputs& in, float dt) {
   bool flowSeen = flowSum > cfg.flowSeenLpm;
   if (flowSeen && !in.ps) _psFaultSec += dt;
   else _psFaultSec = 0;
-  cond[A_PS_FAULT] = _psFaultSec >= cfg.psFaultMin * 60.0f;
+  cond[A_PS_FAULT] = cfg.psFitted && _psFaultSec >= cfg.psFaultMin * 60.0f;
 
   for (int a = 0; a < A_COUNT; a++) {
     float delay = a == A_PS_FAULT ? 0 : cfg.alarmDelayS;
@@ -246,11 +248,14 @@ int Core::tick(const Inputs& in) {
   for (int v = 0; v < NUM_VALVES; v++) {
     ValveState& s = _vs[v];
     const ValveCfg& c = cfg.v[v];
-    bool flowing = s.open && (_water || in.bypass);
+    bool reallyOpen = in.haveActual ? in.actualOpen[v] : s.open;
+    bool flowing = reallyOpen && (_water || in.bypass);
     float l = valveLitres(cfg, in.litresDelta, v);
     if (s.open && _water) s.openSec += (uint32_t)(dt + 0.5f);
     if (!flowing) continue;
     if (s.manual) {
+      s.manualSec += (uint32_t)(dt + 0.5f);
+      s.manualL += l;
       if (s.manualTimed) s.manualLeftSec = s.manualLeftSec > dt ? s.manualLeftSec - (uint32_t)(dt + 0.5f) : 0;
       if (s.manualLitres) s.manualLeftL = s.manualLeftL > l ? s.manualLeftL - l : 0;
       if ((s.manualTimed && s.manualLeftSec == 0) || (s.manualLitres && s.manualLeftL <= 0)) {
@@ -272,7 +277,7 @@ int Core::tick(const Inputs& in) {
   // 2) Water present?
   float flowSum = 0;
   for (int i = 0; i < NUM_FLOW; i++) flowSum += in.lpm[i];
-  bool water = in.ps || flowSum > cfg.flowSeenLpm;
+  bool water = (cfg.psFitted && in.ps) || flowSum > cfg.flowSeenLpm || in.zoneWater;
   if (water != _water) {
     _water = water;
     Event e;
@@ -310,6 +315,17 @@ int Core::tick(const Inputs& in) {
             (programmedOn(v, _day) || s.carrySec > 0 || s.carryL > 0);
   }
 
+  // Zone turns: a gated program valve waits until the zone leader allows it.
+  // Manual opens are an explicit user choice and are never gated.
+  bool turnWait[NUM_VALVES] = {false, false};
+  for (int v = 0; v < NUM_VALVES; v++) {
+    if (want[v] && why[v] == R_PROGRAM && in.turnGated[v] && !in.turnAllowed[v]) {
+      want[v] = false;
+      turnWait[v] = true;
+    }
+    _vs[v].turnWait = turnWait[v];
+  }
+
   // One after the other: program runs only (manual is an explicit user choice).
   bool seqWait[NUM_VALVES] = {false, false};
   if (cfg.sequential && want[0] && want[1] && why[0] == R_PROGRAM && why[1] == R_PROGRAM) {
@@ -319,8 +335,8 @@ int Core::tick(const Inputs& in) {
     seqWait[other] = true;
   }
 
-  // 4) Apply with the water interlock.
-  bool canFlow = _water || in.bypass;
+  // 4) Apply with the water interlock (none when the node has no pressure switch).
+  bool canFlow = _water || in.bypass || !cfg.psFitted;
   for (int v = 0; v < NUM_VALVES; v++) {
     ValveState& s = _vs[v];
     const ValveCfg& c = cfg.v[v];
@@ -343,9 +359,9 @@ int Core::tick(const Inputs& in) {
         s.waiting = true;
       }
     } else {
-      s.waiting = seqWait[v];
+      s.waiting = seqWait[v] || turnWait[v];
       s.noWaterSec = 0;
-      if (s.open) _setOpen(v, false, seqWait[v] ? R_SEQUENCE : why[v]);
+      if (s.open) _setOpen(v, false, turnWait[v] ? R_ZONE_TURN : seqWait[v] ? R_SEQUENCE : why[v]);
     }
   }
 
@@ -391,12 +407,14 @@ void Core::setProgram(int v, const Program& p) {
   _vs[v].carryL = 0;
 }
 
-void Core::restoreProgress(int v, uint32_t day, uint32_t runSec, float runL) {
+void Core::restoreProgress(int v, uint32_t day, uint32_t runSec, float runL, uint32_t manualSec, float manualL) {
   if (v < 0 || v >= NUM_VALVES) return;
   _day = day;
   _started = true;
   _vs[v].runSec = runSec;
   _vs[v].runL = runL;
+  _vs[v].manualSec = manualSec;
+  _vs[v].manualL = manualL;
   const Program& p = cfg.v[v].prog;
   if (p.enabled && ((p.type == PROG_TIMER && runSec >= (uint32_t)p.minutes * 60u) ||
                     (p.type == PROG_LITRES && runL >= (float)p.litres)))
@@ -416,6 +434,7 @@ const char* reasonName(uint8_t r) {
     case R_NEVER_CLOSE: return "never_close";
     case R_WINDOW_END: return "stopped";
     case R_DAY_END: return "day_end";
+    case R_ZONE_TURN: return "zone_turn";
     default: return "none";
   }
 }

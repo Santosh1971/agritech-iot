@@ -6,18 +6,29 @@ import 'package:mqtt_client/mqtt_client.dart';
 import 'mqtt_factory_io.dart' if (dart.library.html) 'mqtt_factory_web.dart';
 import 'node_link.dart';
 
+/// Fixed AgriSense login shared by every WM2 (user wm2-device). The password
+/// is compiled in with --dart-define=WM2_AG_PASS=... (CI secret), never in the repo.
+const agBuiltInUser = 'wm2-device';
+const agBuiltInHost = 'mqtt.agrisenseandcontrol.in';
+const agBuiltInPass = String.fromEnvironment('WM2_AG_PASS');
+
+/// One of the two fixed broker profiles. Nothing here is typed by the user:
+/// logins come in at build time (--dart-define WM2_AG_PASS / WM2_GR_USER /
+/// WM2_GR_PASS, from GitHub secrets), never from the repo, which is public.
 class BrokerSettings {
-  String host;
-  int port;
-  String user;
-  String pass;
-  BrokerSettings({this.host = '', this.port = 1883, this.user = '', this.pass = ''});
+  final String host;
+  final int port;
+  final String user;
+  final String pass;
+  const BrokerSettings({required this.host, this.port = 1883, this.user = '', this.pass = ''});
 
-  bool get isSet => host.trim().isNotEmpty;
+  String get effectiveUser => user;
+  String get effectivePass => pass;
+  bool get isSet => host.isNotEmpty;
 
-  Map<String, dynamic> toJson() => {'host': host, 'port': port, 'user': user, 'pass': pass};
-  factory BrokerSettings.fromJson(Map<String, dynamic> j) => BrokerSettings(
-      host: j['host'] ?? '', port: j['port'] ?? 1883, user: j['user'] ?? '', pass: j['pass'] ?? '');
+  static const agrisense = BrokerSettings(host: agBuiltInHost, user: agBuiltInUser, pass: agBuiltInPass);
+  static const girish = BrokerSettings(
+      host: 'mqtt.grty.co.in', user: String.fromEnvironment('WM2_GR_USER'), pass: String.fromEnvironment('WM2_GR_PASS'));
 }
 
 /// Link through Girish's MQTT broker: FARM/wm2/ZONE/NODE/ + cmd, resp, state, event, status, telemetry.
@@ -38,7 +49,7 @@ class MqttLink with ReplyMatcher implements NodeLink {
   bool get nodeOnline => _nodeOnline;
 
   @override
-  String get kind => 'MQTT';
+  String get kind => 'cloud';
   @override
   Stream<Map<String, dynamic>> get state => _state.stream;
   @override
@@ -62,7 +73,8 @@ class MqttLink with ReplyMatcher implements NodeLink {
       _subscribe();
     };
     try {
-      await c.connect(broker.user.isEmpty ? null : broker.user, broker.pass.isEmpty ? null : broker.pass)
+      await c.connect(broker.effectiveUser.isEmpty ? null : broker.effectiveUser,
+              broker.effectivePass.isEmpty ? null : broker.effectivePass)
           .timeout(const Duration(seconds: 6));
     } catch (_) {
       _set(false);
@@ -91,7 +103,10 @@ class MqttLink with ReplyMatcher implements NodeLink {
       final text = utf8.decode(p.payload.message);
       final sub = m.topic.substring(base.length);
       if (sub == 'status') {
+        final was = _nodeOnline;
         _nodeOnline = text == 'online';
+        // Tell listeners: through the cloud, "connected" means the NODE is online.
+        if (was != _nodeOnline && !_conn.isClosed) _conn.add(_connected);
         continue;
       }
       try {
@@ -118,7 +133,7 @@ class MqttLink with ReplyMatcher implements NodeLink {
       {Duration timeout = const Duration(seconds: 15)}) async {
     if (_c == null || !_connected) return {'ok': false, 'err': 'broker not connected'};
     final id = nextId();
-    final b = MqttClientPayloadBuilder()..addUTF8String(jsonEncode({...cmd, 'id': id, 'src': 'app'}));
+    final b = MqttClientPayloadBuilder()..addUTF8String(jsonEncode({...cmd, 'id': id, 'src': 'app', 'ts': DateTime.now().millisecondsSinceEpoch ~/ 1000}));
     final f = awaitReply(id, timeout);
     _c!.publishMessage('${base}cmd', MqttQos.atLeastOnce, b.payload!);
     return f;

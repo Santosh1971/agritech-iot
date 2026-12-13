@@ -19,8 +19,66 @@
 #include "timeutil.h"
 #include "web.h"
 #include "wm2_pins.h"
+#include "zone.h"
+#include <esp_system.h>
+
+// Battery level as reported: a new raw level must hold for 30 s before it
+// counts. On a noisy supply (e.g. the programmer's 5V) the raw reading jumps
+// between levels every second, which flooded events and toggled the
+// critical-battery valve close (0.1.4).
+static const uint32_t BATT_SETTLE_MS = 30000;
+static const char* battSettled = "";
+static const char* battCand = "";
+static uint32_t battCandSince = 0;
+
+static const char* battLevelNow() { return *battSettled ? battSettled : hw::battLevel(); }
+
+/** Returns the new settled level when it changes (nullptr otherwise). */
+static const char* battLevelTick(uint32_t now) {
+  const char* raw = hw::battLevel();
+  if (!*battSettled) {
+    battSettled = raw;
+    return nullptr;
+  }
+  if (!strcmp(raw, battSettled)) {
+    battCand = battSettled;
+    return nullptr;
+  }
+  if (strcmp(raw, battCand) != 0) {
+    battCand = raw;
+    battCandSince = now;
+    return nullptr;
+  }
+  if (now - battCandSince < BATT_SETTLE_MS) return nullptr;
+  battSettled = raw;
+  return raw;
+}
+
+// Why the chip last restarted. "brownout" points at the supply (tracker WM2-002).
+static const char* resetReasonText() {
+  switch (esp_reset_reason()) {
+    case ESP_RST_POWERON: return "power on";
+    case ESP_RST_EXT: return "reset pin";
+    case ESP_RST_SW: return "software restart";
+    case ESP_RST_PANIC: return "crash";
+    case ESP_RST_INT_WDT: return "watchdog (interrupts blocked)";
+    case ESP_RST_TASK_WDT: return "watchdog (task starved)";
+    case ESP_RST_WDT: return "watchdog";
+    case ESP_RST_BROWNOUT: return "brownout (supply too low)";
+    case ESP_RST_DEEPSLEEP: return "deep sleep wake";
+    default: return "unknown";
+  }
+}
 
 using namespace wm2core;
+
+RTC_NOINIT_ATTR static uint32_t crumbStage, crumbMagic, crumbMs;
+void crumb(uint8_t stage) {
+  crumbStage = stage;
+  crumbMagic = 0xC0DEC0DE;
+  crumbMs = millis();
+}
+static uint32_t bootCrumb = 0, bootCrumbMs = 0;  // what the node was doing before this restart
 
 wm2core::Core core;
 SemaphoreHandle_t gLock;
@@ -94,6 +152,7 @@ struct RunLog {
   uint32_t start = 0, end = 0;  // UTC
   uint32_t waterSec = 0;        // seconds it actually had water (or bypass)
   float litres = 0;
+  bool manual = false;          // opened by hand (app/web/serial), not by its program
 };
 static RunLog lastRun[2];
 static RunLog curRun[2];
@@ -107,6 +166,7 @@ static void runLogLoad() {
     k[0] = 'e'; lastRun[v].end = prefs.getULong(k, 0);
     k[0] = 'w'; lastRun[v].waterSec = prefs.getULong(k, 0);
     k[0] = 'l'; lastRun[v].litres = prefs.getFloat(k, 0);
+    k[0] = 'm'; lastRun[v].manual = prefs.getBool(k, false);
   }
   prefs.end();
 }
@@ -118,29 +178,41 @@ static void runLogSave(int v) {
   k[0] = 'e'; prefs.putULong(k, lastRun[v].end);
   k[0] = 'w'; prefs.putULong(k, lastRun[v].waterSec);
   k[0] = 'l'; prefs.putFloat(k, lastRun[v].litres);
+  k[0] = 'm'; prefs.putBool(k, lastRun[v].manual);
   prefs.end();
+}
+
+static void runLogEnd(int v) {
+  curRun[v].end = nowUtc();
+  // Ignore open/close pulses that delivered nothing (e.g. a valve test).
+  if (curRun[v].waterSec >= 30 || curRun[v].litres >= 1) {
+    lastRun[v] = curRun[v];
+    runLogSave(v);
+  }
 }
 
 static void runLogTick(const float dl[4], float dt, bool flowing) {
   for (int v = 0; v < 2; v++) {
     bool open = hw::valveState(v);
+    bool manual = core.valve(v).manual;
+    // A manual run that carries straight on as a program run (or the other
+    // way round) is two runs: the program counts only its own minutes, and
+    // one "15 min" entry hid that 10 of them were manual (Avinash, 2026-11-13).
+    if (open && runOpen[v] && manual != curRun[v].manual) {
+      runLogEnd(v);
+      runOpen[v] = false;
+    }
     if (open && !runOpen[v]) {
       curRun[v] = RunLog();
       curRun[v].start = nowUtc();
+      curRun[v].manual = manual;
     }
     if (open) {
       for (int i = 0; i < 4; i++)
         if (cfg.core.flowValve[i] == v) curRun[v].litres += dl[i];
       if (flowing) curRun[v].waterSec += (uint32_t)(dt + 0.5f);
     }
-    if (!open && runOpen[v]) {
-      curRun[v].end = nowUtc();
-      // Ignore open/close pulses that delivered nothing (e.g. a valve test).
-      if (curRun[v].waterSec >= 30 || curRun[v].litres >= 1) {
-        lastRun[v] = curRun[v];
-        runLogSave(v);
-      }
-    }
+    if (!open && runOpen[v]) runLogEnd(v);
     runOpen[v] = open;
   }
 }
@@ -175,9 +247,14 @@ void buildState(JsonObject o) {
   if (clockOk) o["local"] = fmtLocal(localEpoch());
   o["node"] = cfg.zone + "/" + cfg.node;
   o["fw"] = FW_VERSION;
+  o["dev"] = cfg.deviceId();  // lets the app find this node on the farm WiFi
+  o["reset"] = resetReasonText();
+  if (hw::benchLeftS()) o["bench_s"] = hw::benchLeftS();  // bench mode on (valves ignore 12V)
   o["state"] = isActive() ? "active" : "idle";
   o["water"] = core.water();
   o["ps"] = ps;
+  o["ps_fitted"] = cfg.core.psFitted;
+  zone::toJson(o);
   JsonObject b = o["bypass"].to<JsonObject>();
   b["on"] = bypass;
   b["left_s"] = bypassLeftS();
@@ -192,12 +269,15 @@ void buildState(JsonObject o) {
     j["target"] = s.open;
     j["pending"] = hw::valvePending(v);
     j["waiting"] = s.waiting;
+    if (s.turnWait) j["turn_wait"] = true;  // due, but not its zone turn (or no water in the zone)
     j["mode"] = modeName(c.mode);
     j["due"] = s.due;
     j["done"] = s.done;
     if (c.prog.type == PROG_LITRES) j["planned_l"] = c.prog.litres + (uint32_t)s.carryL;
     else j["planned_min"] = c.prog.enabled ? c.prog.minutes + s.carrySec / 60 : 0;
-    j["run_min"] = s.runSec / 60;
+    j["run_min"] = s.runSec / 60;            // program minutes today (what the plan counts)
+    j["manual_min"] = s.manualSec / 60;      // manual minutes today, shown separately
+    j["manual_l"] = roundf(s.manualL * 10) / 10;
     float l = 0;
     for (int i = 0; i < 4; i++)
       if (cfg.core.flowValve[i] == v) l += litresToday[i];
@@ -211,15 +291,17 @@ void buildState(JsonObject o) {
     if (runOpen[v]) {
       JsonObject r = j["run"].to<JsonObject>();
       r["since"] = curRun[v].start;
-      r["min"] = curRun[v].waterSec / 60;
+      r["min"] = (curRun[v].waterSec + 30) / 60;  // nearest minute (119 s showed as 1)
       r["l"] = roundf(curRun[v].litres * 10) / 10;
+      r["manual"] = curRun[v].manual;
     }
     if (lastRun[v].end) {
       JsonObject l = j["last"].to<JsonObject>();
       l["start"] = lastRun[v].start;
       l["end"] = lastRun[v].end;
-      l["min"] = lastRun[v].waterSec / 60;
+      l["min"] = (lastRun[v].waterSec + 30) / 60;
       l["l"] = roundf(lastRun[v].litres * 10) / 10;
+      l["manual"] = lastRun[v].manual;
     }
     uint32_t due;
     if (clockOk && core.nextDue(v, localEpoch(), due)) j["next_due"] = due - cfg.tzMin * 60;  // UTC
@@ -231,10 +313,13 @@ void buildState(JsonObject o) {
   bt["soc"] = hw::battSoc();
   bt["trend"] = hw::battTrend();
   bt["days"] = roundf(hw::battDaysLeft() * 10) / 10;
-  bt["level"] = hw::battLevel();
+  bt["level"] = battLevelNow();
+  if (hw::battOverRange()) bt["over_range"] = true;
   JsonObject w = o["wifi"].to<JsonObject>();
   w["ip"] = net::ip();
   w["rssi"] = net::rssi();
+  if (net::joinStatus().length()) w["join"] = net::joinStatus();
+  if (!net::wifiUp() && net::lastError().length()) w["error"] = net::lastError();
   w["ap"] = net::apOn();
   w["ap_clients"] = net::apClients();
   o["mqtt"] = net::mqttUp();
@@ -250,10 +335,15 @@ void emitEvent(JsonDocument& d) {
   d["node"] = cfg.zone + "/" + cfg.node;
   String line;
   serializeJson(d, line);
+  crumb(40);  // event: writing the event log (flash)
   if (clockOk) history::addEvent(line);
+  crumb(41);  // event: MQTT publish
   net::publish("event", line);
+  crumb(42);  // event: queue for the phones
   web::broadcast("{\"type\":\"event\",\"data\":" + line + "}");
+  crumb(43);  // event: serial log
   Serial.println("[event] " + line);
+  crumb(44);
   stateDirty = true;
 }
 
@@ -267,6 +357,10 @@ void saveProgressNow() {
   prefs.putULong("r1", core.valve(1).runSec);
   prefs.putFloat("l0", core.valve(0).runL);
   prefs.putFloat("l1", core.valve(1).runL);
+  prefs.putULong("m0", core.valve(0).manualSec);
+  prefs.putULong("m1", core.valve(1).manualSec);
+  prefs.putFloat("ml0", core.valve(0).manualL);
+  prefs.putFloat("ml1", core.valve(1).manualL);
   for (int i = 0; i < 4; i++) {
     char k[4] = {'n', (char)('0' + i), 0};
     prefs.putFloat(k, core.normalLpm(i));
@@ -274,8 +368,8 @@ void saveProgressNow() {
     prefs.putUChar(k, core.normalSamples(i));
   }
   prefs.end();
-  savedRun[0] = core.valve(0).runSec;
-  savedRun[1] = core.valve(1).runSec;
+  savedRun[0] = core.valve(0).runSec + core.valve(0).manualSec;
+  savedRun[1] = core.valve(1).runSec + core.valve(1).manualSec;
 }
 
 static void restoreProgress() {
@@ -288,8 +382,10 @@ static void restoreProgress() {
     core.setNormal(i, n, prefs.getUChar(k, 0));
   }
   if (clockOk && day && (day == todayIndex() || day + 1 == todayIndex())) {
-    core.restoreProgress(0, day, prefs.getULong("r0", 0), prefs.getFloat("l0", 0));
-    core.restoreProgress(1, day, prefs.getULong("r1", 0), prefs.getFloat("l1", 0));
+    core.restoreProgress(0, day, prefs.getULong("r0", 0), prefs.getFloat("l0", 0), prefs.getULong("m0", 0),
+                         prefs.getFloat("ml0", 0));
+    core.restoreProgress(1, day, prefs.getULong("r1", 0), prefs.getFloat("l1", 0), prefs.getULong("m1", 0),
+                         prefs.getFloat("ml1", 0));
     Serial.printf("[prog] restored today's progress: V1 %lu s, V2 %lu s\n", (unsigned long)core.valve(0).runSec,
                   (unsigned long)core.valve(1).runSec);
   }
@@ -497,6 +593,14 @@ void setup() {
   delay(200);
   gLock = xSemaphoreCreateRecursiveMutex();
   Serial.printf("\n\n=== WM2 WaterMaster fw %s ===\n", FW_VERSION);
+  Serial.printf("[boot] reset reason: %s\n", resetReasonText());
+  if (crumbMagic == 0xC0DEC0DE) {
+    bootCrumb = crumbStage;
+    bootCrumbMs = crumbMs;
+  }
+  crumbMagic = 0;
+  if (bootCrumb) Serial.printf("[boot] before the restart the node was at step %lu (uptime %lu s)\n",
+                               (unsigned long)bootCrumb, (unsigned long)(bootCrumbMs / 1000));
 
   bool dbl = doubleResetCheck();
   history::begin();
@@ -507,6 +611,7 @@ void setup() {
   hw::ledsBegin();
   hw::flowBegin();
   hw::psBegin();
+  hw::ledsStart();  // LEDs blink from their own task from here on (also during the boot WiFi scan)
   analogSetPinAttenuation(wm2::PIN_BATT_ADC, ADC_11db);
   for (int i = 0; i < 5; i++) hw::battRead();
 
@@ -544,19 +649,42 @@ void setup() {
                 cfg.apSsid().c_str(), cfg.apPassword().c_str());
   Serial.println("Type 'h' + Enter for console help.");
   lastRecMs = millis();
+  esp_reset_reason_t rr = esp_reset_reason();
+  bool badReset = rr == ESP_RST_PANIC || rr == ESP_RST_INT_WDT || rr == ESP_RST_TASK_WDT || rr == ESP_RST_WDT;
+  if (bootCrumb && badReset) {  // only real crashes / watchdog restarts, not updates or power cuts
+    JsonDocument d;
+    d["event"] = "crash";
+    d["reset"] = resetReasonText();
+    d["step"] = bootCrumb;            // see crumb() calls in loop()/net/hw
+    d["uptime_s"] = bootCrumbMs / 1000;
+    emitEvent(d);
+  }
 }
 
 void loop() {
   static uint32_t lastTick = 0, lastLed = 0, lastPush = 0, lastWsPush = 0, lastSave = 0, lastHouse = 0,
                   lastRtc = 0, lastStatus = 0, lastDrain = 0;
-  static const char* lastLevel = "";
   static bool bootFlagCleared = false;
   uint32_t now = millis();
 
+  crumb(1);
   net::loop();
+  crumb(2);
   web::loop();
+  crumb(3);
   hw::valvesLoop();
+  crumb(4);
+  {
+    static uint32_t lastZone = 0;
+    if (now - lastZone >= 100) {
+      lastZone = now;
+      Lock lock;
+      zone::loop();
+    }
+  }
+  crumb(5);
   serialConsole();
+  crumb(6);
 
   if (!bootFlagCleared && now > 5000) {
     prefs.begin("boot", false);
@@ -585,12 +713,25 @@ void loop() {
       in.lpm[i] = lpm[i];
       in.litresDelta[i] = dl[i];
     }
+    zone::gate(in);  // zone turns: which program valves may run now
+    in.haveActual = true;  // count time only while a valve is really open (not held shut)
+    for (int v = 0; v < 2; v++) in.actualOpen[v] = hw::valveState(v);
     uint32_t dayBefore = core.dayIndex();
+    crumb(7);
     int n = core.tick(in);
+    crumb(8);
     handleCoreEvents(n);
+    crumb(9);
     if (core.dayIndex() != dayBefore || litresDay != core.dayIndex()) {
       for (int i = 0; i < 4; i++) litresToday[i] = 0;
       litresDay = core.dayIndex();
+    }
+    // New day: the counters just went back to zero. Send the state now, or the
+    // cloud (and the app away from the farm) keeps showing yesterday's minutes
+    // until the next valve action (Avinash, 2026-11-19).
+    if (core.dayIndex() != dayBefore) {
+      saveProgressNow();
+      stateDirty = true;
     }
     bool anyFlow = false;
     for (int i = 0; i < 4; i++) {
@@ -602,35 +743,35 @@ void loop() {
     runLogTick(dl, dtMs / 1000.0f, core.water() || bypass);
 
     // Valves follow the logic, except at critical battery (safe state).
-    bool critical = !strcmp(hw::battLevel(), "critical");
+    const char* changed = battLevelTick(now);
+    bool critical = !strcmp(battLevelNow(), "critical");
     for (int v = 0; v < 2; v++) {
       bool want = core.valve(v).open;
-      if (critical && cfg.safeClose && !cfg.core.v[v].neverClose) want = false;
+      if (critical && cfg.safeClose && !cfg.core.v[v].neverClose && !hw::benchLeftS()) want = false;
       hw::valveRequest(v, want);
     }
 
-    const char* lvl = hw::battLevel();
-    if (strcmp(lvl, lastLevel) != 0) {
-      if (*lastLevel) {
-        JsonDocument d;
-        d["event"] = "battery";
-        d["level"] = lvl;
-        d["v"] = roundf(hw::battVolts() * 100) / 100;
-        emitEvent(d);
-      }
-      lastLevel = lvl;
+    if (changed) {
+      JsonDocument d;
+      d["event"] = "battery";
+      d["level"] = changed;
+      d["v"] = roundf(hw::battVolts() * 100) / 100;
+      emitEvent(d);
     }
 
     bool active = isActive();
     uint32_t interval = (active ? cfg.activeS : cfg.heartbeatS) * 1000UL;
     if (now - lastRecMs >= interval) {
       lastRecMs = now;
+      crumb(10);
       makeRecord(active);
     }
 
     if (now - lastSave >= 60000) {
       lastSave = now;
-      if (core.valve(0).runSec != savedRun[0] || core.valve(1).runSec != savedRun[1]) saveProgressNow();
+      if (core.valve(0).runSec + core.valve(0).manualSec != savedRun[0] ||
+          core.valve(1).runSec + core.valve(1).manualSec != savedRun[1])
+        saveProgressNow();
       if (lastSentUtc != lastSentSaved) {
         prefs.begin("net", false);
         prefs.putULong("sent", lastSentUtc);
@@ -663,13 +804,19 @@ void loop() {
 
   if (now - lastLed >= 40) {
     lastLed = now;
-    hw::ledsLoop(net::apOn() && !net::wifiUp() ? hw::WL_AP
-                 : net::mqttUp()                ? hw::WL_MQTT
-                 : net::wifiUp()                ? hw::WL_WIFI
-                 : net::apOn()                  ? hw::WL_AP
-                                                : hw::WL_OFF,
-                 core.water(), bypass);
+    hw::ledsSet(net::mqttUp()      ? hw::WL_MQTT
+                 : net::wifiUp()   ? hw::WL_WIFI
+                 : net::apClients() > 0 ? hw::WL_AP_PHONE
+                 : net::apOn()   ? hw::WL_AP
+                                 : hw::WL_SEARCH,
+                 cfg.core.psFitted && ps, bypass);
   }
+
+  // Keep the cloud copy fresh too: every minute while a valve is open (run
+  // minutes count up), every 15 min otherwise.
+  if (!stateDirty && lastPush &&
+      now - lastPush >= ((hw::valveState(0) || hw::valveState(1)) ? 60000UL : 900000UL))
+    stateDirty = true;
 
   if ((stateDirty && now - lastPush >= 1000) || (web::clients() && now - lastWsPush >= 2000)) {
     JsonDocument d;
@@ -679,6 +826,7 @@ void loop() {
     }
     String s;
     serializeJson(d, s);
+    crumb(11);
     web::broadcast("{\"type\":\"state\",\"data\":" + s + "}");
     lastWsPush = now;
     if (stateDirty) {
@@ -691,6 +839,7 @@ void loop() {
   if (now - lastDrain >= 300) {
     lastDrain = now;
     Lock lock;
+    crumb(12);
     drainBacklog();
   }
 

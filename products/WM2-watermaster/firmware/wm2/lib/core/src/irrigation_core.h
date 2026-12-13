@@ -48,6 +48,9 @@ struct Cfg {
   ValveCfg v[NUM_VALVES];
   int8_t flowValve[NUM_FLOW] = {0, 0, 1, 1};  // flow input -> valve index, -1 unused
   bool sequential = true;         // V1 then V2 instead of together
+  bool psFitted = true;           // false: no pressure switch on this node (one switch per sub-main):
+                                  // ignore its input, open valves without the water interlock,
+                                  // and judge "water present" from flow alone
   uint8_t dayStartHour = 0;       // day boundary for programs/results (local hour)
   float flowSeenLpm = 0.5f;       // above this on any input counts as "water present"
   uint8_t lowPct = 50;            // alarm below this % of learned normal
@@ -65,6 +68,20 @@ struct Inputs {
   float lpm[NUM_FLOW] = {0, 0, 0, 0};
   float litresDelta[NUM_FLOW] = {0, 0, 0, 0};  // since previous tick
   uint32_t dtMs = 1000;           // since previous tick
+  // Zone turns (one pressure switch shared by several nodes): a gated valve's
+  // program may only open while the zone leader allows it (its turn, water on).
+  bool turnGated[NUM_VALVES] = {false, false};
+  bool turnAllowed[NUM_VALVES] = {false, false};
+  // Zone member: the zone leader's pressure switch shows water in the zone's
+  // pipe. Counts as water here too (a member may have no switch and no flow
+  // meter, and could otherwise never finish its turn).
+  bool zoneWater = false;
+  // The valve's real state from the hardware (after its pulse). The node may
+  // hold a valve shut although the logic wants it open (no 12V yet, critical
+  // battery safe-close); run time and litres count only while it is really
+  // open. haveActual false (tests): assume the valve follows the logic.
+  bool haveActual = false;
+  bool actualOpen[NUM_VALVES] = {false, false};
 };
 
 enum EventType : uint8_t {
@@ -79,6 +96,7 @@ enum EventType : uint8_t {
 enum Reason : uint8_t {
   R_NONE = 0, R_PROGRAM, R_PROGRAM_DONE, R_MANUAL, R_MANUAL_DONE, R_WATER_LOSS,
   R_WATER_BACK, R_MODE_OFF, R_SEQUENCE, R_NEVER_CLOSE, R_WINDOW_END, R_DAY_END,
+  R_ZONE_TURN,  // waiting for (or paused out of) its zone turn
 };
 
 enum AlarmCode : uint8_t {
@@ -108,10 +126,13 @@ struct Event {
 struct ValveState {
   bool open = false;          // desired state (what the node commands)
   bool waiting = false;       // wants to open but no water / sequence
+  bool turnWait = false;      // program due but not this valve's zone turn
   bool due = false;           // programmed today and not finished
   bool done = false;          // today's program finished
   uint32_t runSec = 0;        // today's program run time (counted only with water)
   float runL = 0;             // today's program litres
+  uint32_t manualSec = 0;     // today's manual run time with water (NOT counted toward the program)
+  float manualL = 0;          // today's manual litres
   uint32_t carrySec = 0;      // carried in from yesterday
   float carryL = 0;
   // manual run
@@ -150,7 +171,7 @@ class Core {
   void setProgram(int v, const Program& p);
   void setNormal(int input, float lpm, uint8_t samples) { _normal[input] = lpm; _samples[input] = samples; }
   // Restore today's progress after a reboot (from persisted state).
-  void restoreProgress(int v, uint32_t day, uint32_t runSec, float runL);
+  void restoreProgress(int v, uint32_t day, uint32_t runSec, float runL, uint32_t manualSec = 0, float manualL = 0);
   const char* lastError = "";
 
   static uint32_t localDay(uint32_t localEpoch, uint8_t dayStartHour) {

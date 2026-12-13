@@ -1,8 +1,11 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import '../services/farm.dart';
+import '../services/node_link.dart';
 import '../services/node_store.dart';
 import 'node_screen.dart';
+import 'turns_editor.dart';
 import 'valve_sheet.dart';
 
 const _dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -65,10 +68,14 @@ class FarmScreen extends StatelessWidget {
               ? const Center(
                   child: Padding(
                       padding: EdgeInsets.all(24),
-                      child: Text('No nodes yet. Add them on the Nodes tab, with their zone and position.')))
+                      child: Text(kIsWeb
+                          ? 'No nodes for this email yet. Ask your farm admin to add you to the farm.'
+                          : 'No nodes yet. Add them on the Nodes tab, with their zone and position.')))
               : ListView(padding: const EdgeInsets.all(10), children: [
                   _Banner(farm: farm, store: store),
                   for (final z in zones) _ZoneCard(farm: farm, store: store, zone: z.key, nodes: z.value),
+                  // Web app: zones come from the server's farm list.
+                  if (!kIsWeb)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: OutlinedButton.icon(
@@ -120,12 +127,12 @@ class _Banner extends StatelessWidget {
             const SizedBox(height: 6),
             Text(_where(r), style: t.titleSmall),
             Text('since ${fmtWhen((r.v['run']?['since'] as num?)?.toInt() ?? 0)}  ·  '
-                '${r.v['run']?['min'] ?? r.v['run_min'] ?? 0} of ${r.v['planned_min'] ?? '-'} min  ·  ${r.v['run']?['l'] ?? '-'} L'),
+                '${valveProgress(r.v)}  ·  ${r.v['run']?['l'] ?? '-'} L this run'),
             Text('program: ${progText(r.v['prog'])}', style: t.bodySmall),
           ],
           if (open.isEmpty && closed.isNotEmpty)
             Text('Last: ${_where(closed.first)} ended ${fmtWhen(closed.first.lastEnd)} '
-                '(${closed.first.v['last']['min']} min, ${closed.first.v['last']['l']} L)'),
+                '(${closed.first.v['last']['min']} min, ${closed.first.v['last']['l']} L${runKind(closed.first.v['last'])})'),
           const Divider(height: 18),
           Row(children: [
             Icon(Icons.water_drop, size: 18, color: wet.isEmpty ? null : Colors.blue),
@@ -177,6 +184,7 @@ class _ZoneCard extends StatelessWidget {
           valve: v,
           toLeft: toLeft,
           isLast: last != null && last.node == n && last.n == v,
+          zoneNodes: nodes,
         );
 
     Widget hub(NodeEntry n) => _NodeHub(farm: farm, store: store, node: n);
@@ -249,6 +257,18 @@ class _ZoneCard extends StatelessWidget {
               },
             ),
           ),
+          // Zone turns only exist in the leader/follower firmware build
+          // (wm2_zone); default nodes are independent and report nothing.
+          if (nodes.any((n) => farm.ctl(n)?.state?['zone_turns'] == true))
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(children: [
+                Icon(Icons.format_list_numbered, size: 18, color: Theme.of(context).colorScheme.primary),
+                const SizedBox(width: 6),
+                Expanded(child: Text(turnsSummary(farm, nodes) ?? 'Turns: off (all valves run when water comes)', style: t.bodySmall)),
+                TextButton(onPressed: () => showTurnsEditor(context, farm, nodes), child: const Text('Turns')),
+              ]),
+            ),
           if (nodes.isEmpty)
             Padding(
               padding: const EdgeInsets.all(8),
@@ -365,7 +385,9 @@ class _ValveBlock extends StatelessWidget {
       required this.node,
       required this.valve,
       required this.toLeft,
-      required this.isLast});
+      required this.isLast,
+      required this.zoneNodes});
+  final List<NodeEntry> zoneNodes;
   final FarmController farm;
   final NodeStore store;
   final NodeEntry node;
@@ -384,17 +406,31 @@ class _ValveBlock extends StatelessWidget {
     final flowing = open && (s?['water'] == true || s?['bypass']?['on'] == true);
     final last = v['last'] as Map?;
 
+    final bv = (s?['batt']?['v'] as num?)?.toDouble() ?? 0;
+    final critical = s?['batt']?['level'] == 'critical';
     String status;
     Color dot;
-    if (s == null) {
-      status = 'offline';
+    if (s == null || !(farm.ctl(node)?.connected ?? false)) {
+      status = 'offline';  // node not reachable (last known values still shown below)
       dot = cs.outline;
+    } else if (!open && v['mode'] != 'off' && bv < 6.5 && (s['bench_s'] ?? 0) == 0) {
+      status = 'no 12V';  // valves need the 12V supply to switch
+      dot = Colors.red;
+    } else if (!open && v['mode'] != 'off' && critical && (s['bench_s'] ?? 0) == 0) {
+      status = 'battery critical';  // node keeps valves shut (safe close)
+      dot = Colors.red;
     } else if (v['pending'] == true) {
       status = 'pending 12V';
       dot = Colors.orange;
     } else if (open) {
-      status = '${v['run']?['min'] ?? v['run_min'] ?? 0}/${v['planned_min'] ?? '-'} min';
+      status = valveProgress(v, withManual: false);
       dot = Colors.green;
+    } else if (v['turn_wait'] == true) {
+      // Due, but not this valve's zone turn yet (or no water in the zone).
+      final lost = s['zone']?['lost'] == true;
+      final n = turnOf(farm, zoneNodes, '${s['dev'] ?? node.agId}', valve);
+      status = lost ? 'zone leader lost' : n == null ? 'waiting its turn' : 'waiting turn $n';
+      dot = lost ? Colors.red : Colors.orange;
     } else if (v['waiting'] == true) {
       status = 'waiting water';
       dot = Colors.orange;
@@ -414,12 +450,14 @@ class _ValveBlock extends StatelessWidget {
 
     final small = Theme.of(context).textTheme.bodySmall?.copyWith(fontSize: 11);
     final laterals = Column(crossAxisAlignment: toLeft ? CrossAxisAlignment.end : CrossAxisAlignment.start, children: [
-      for (var i = 0; i < flows.length; i++)
+      for (var i = 0; i < flows.length; i++) ...[
         Row(mainAxisSize: MainAxisSize.min, children: [
           if (!toLeft) Text('FL${flows[i]['in']} ', style: small),
-          _Laterals(active: flowing, width: 34),
+          _Laterals(active: flowing || ((flows[i]['lpm'] as num?) ?? 0) > 0, width: 34),
           if (toLeft) Text(' FL${flows[i]['in']}', style: small),
         ]),
+        Text(_flowText(flows[i]), style: small?.copyWith(color: cs.primary)),
+      ],
     ]);
 
     return GestureDetector(
@@ -444,13 +482,22 @@ class _ValveBlock extends StatelessWidget {
           laterals,
           if (isLast && !open) Text('last irrigated', style: small?.copyWith(color: Colors.amber.shade800, fontWeight: FontWeight.bold)),
           Text(last == null ? 'last: never' : 'last ${fmtWhen((last['end'] as num).toInt())}', style: small, textAlign: toLeft ? TextAlign.right : TextAlign.left),
-          if (last != null) Text('${last['min']} min · ${last['l']} L', style: small),
+          if (last != null) Text('${last['min']} min · ${last['l']} L${runKind(last)}', style: small),
+          if (((v['manual_min'] as num?) ?? 0) > 0)
+            Text('+${v['manual_min']} min manual today', style: small, textAlign: toLeft ? TextAlign.right : TextAlign.left),
           Text(open ? 'running now' : 'next ${fmtDue((v['next_due'] as num?)?.toInt())}',
               style: small, textAlign: toLeft ? TextAlign.right : TextAlign.left),
         ]),
       ),
     );
   }
+}
+
+/// "1.7 L/min · 12 L": current flow and litres today for one flow sensor.
+String _flowText(Map<String, dynamic> f) {
+  final lpm = ((f['lpm'] as num?) ?? 0).toDouble();
+  final l = ((f['l_today'] as num?) ?? 0).toDouble();
+  return '${lpm.toStringAsFixed(1)} L/min · ${l < 10 ? l.toStringAsFixed(1) : l.round()} L';
 }
 
 /// Three drip lines (one flow sensor covers 3 laterals).

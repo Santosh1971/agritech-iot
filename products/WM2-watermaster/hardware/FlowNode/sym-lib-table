@@ -1,0 +1,4 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "FN")(type "KiCad")(uri "${KIPRJMOD}/FN.kicad_sym")(options "")(descr "WM2 FlowNode parts"))
+)
