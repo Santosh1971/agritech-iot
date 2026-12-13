@@ -10,6 +10,7 @@ session persistence.
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
@@ -64,11 +65,16 @@ class ApiClient:
                 pass
 
     def _save_session(self) -> None:
-        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-        SESSION_FILE.write_text(json.dumps({
-            "session_cookie": self._session_cookie,
-            "base_url": self.base_url,
-        }))
+        # Owner-only: the file holds a live session cookie for the AgriSense server.
+        CONFIG_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+        CONFIG_DIR.chmod(0o700)
+        fd = os.open(SESSION_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        os.fchmod(fd, 0o600)  # O_CREAT keeps the old mode of an existing file
+        with os.fdopen(fd, "w") as fh:
+            fh.write(json.dumps({
+                "session_cookie": self._session_cookie,
+                "base_url": self.base_url,
+            }))
 
     @property
     def is_logged_in(self) -> bool:

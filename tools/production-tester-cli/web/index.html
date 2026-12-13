@@ -370,7 +370,7 @@ async function loadProducts() {
   if (r.error) return;
   const sel = el("productSelect");
   const current = sel.value;
-  sel.innerHTML = r.products.map(p => `<option value="${p}">${p}</option>`).join("");
+  sel.innerHTML = r.products.map(p => `<option value="${escapeHtml(p)}">${escapeHtml(p)}</option>`).join("");
   if (current && r.products.includes(current)) sel.value = current;
   await loadBuilds();
 }
@@ -381,7 +381,7 @@ async function loadBuilds() {
   const r = await api("/api/builds?product=" + encodeURIComponent(product));
   if (r.error) return;
   el("buildSelect").innerHTML = r.builds.map(b =>
-    `<option value="${b.id}">${b.version} (${b.variant}) — ${Math.round(b.size_bytes/1024)} KB${b.notes ? " — " + b.notes : ""}</option>`
+    `<option value="${escapeHtml(b.id)}">${escapeHtml(b.version)} (${escapeHtml(b.variant)}) — ${Math.round(b.size_bytes/1024)} KB${b.notes ? " — " + escapeHtml(b.notes) : ""}</option>`
   ).join("");
 }
 
@@ -414,7 +414,7 @@ function renderSteps(known) {
 }
 
 function escapeHtml(s) {
-  return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
 
 function toggleLog() {
@@ -522,9 +522,9 @@ async function loadHistory() {
   if (!r.reports) return;
   el("historyBody").innerHTML = r.reports.map(rep => `
     <tr>
-      <td>${rep.timestamp_utc || ""}</td>
-      <td>${rep.device_id || "—"}</td>
-      <td>${rep.build_label || ""}</td>
+      <td>${escapeHtml(rep.timestamp_utc)}</td>
+      <td>${escapeHtml(rep.device_id || "—")}</td>
+      <td>${escapeHtml(rep.build_label)}</td>
       <td><span class="badge ${rep.overall_passed ? "pass" : "fail"}">${rep.overall_passed ? "PASS" : "FAIL"}</span></td>
     </tr>
   `).join("");
