@@ -1,0 +1,476 @@
+{
+  "scenes": [
+    {
+      "key": "intro",
+      "en": {
+        "tag": "User manual",
+        "title": "WPC Wireless Pump Controller",
+        "points": [
+          "Install the system",
+          "Pair pumps and set levels",
+          "Daily use on the app",
+          "Internet, safety and LEDs"
+        ],
+        "vo": "Welcome to the W P C user manual. In the next few minutes you will learn how to install the Wireless Pump Controller, pair your pumps, set up the water levels, and use the mobile app every day, from the farm or from anywhere."
+      },
+      "hi": {
+        "tag": "यूज़र मैनुअल",
+        "title": "WPC वायरलेस पंप कंट्रोलर",
+        "points": [
+          "सिस्टम लगाना",
+          "पंप जोड़ना और लेवल सेट करना",
+          "ऐप से रोज़ का उपयोग",
+          "इंटरनेट, सुरक्षा और LED"
+        ],
+        "vo": "डब्ल्यू पी सी यूज़र मैनुअल में आपका स्वागत है। अगले कुछ मिनटों में आप सीखेंगे कि वायरलेस पंप कंट्रोलर कैसे लगाएँ, पंप कैसे जोड़ें, पानी के लेवल कैसे सेट करें, और खेत से या कहीं से भी, मोबाइल ऐप से रोज़ इसका उपयोग कैसे करें।"
+      }
+    },
+    {
+      "key": "box",
+      "en": {
+        "tag": "Before you start",
+        "title": "What's in the system",
+        "points": [
+          "1 Master, near the sump",
+          "1 Pump Node per pump, up to 20",
+          "LoRa antennas and 8 V adapters",
+          "Up to 3 float switches"
+        ],
+        "vo": "A W P C system has one Master, which sits near the sump, and one Pump Node for every pump, up to twenty pumps. Each unit has its own LoRa antenna and an eight volt power adapter. You also need up to three float switches for the sump, and the W P C app on an Android phone."
+      },
+      "hi": {
+        "tag": "शुरू करने से पहले",
+        "title": "सिस्टम में क्या है",
+        "points": [
+          "1 मास्टर, सम्प के पास",
+          "हर पंप के लिए 1 पंप नोड, 20 तक",
+          "LoRa एंटीना और 8 V एडेप्टर",
+          "3 तक फ्लोट स्विच"
+        ],
+        "vo": "डब्ल्यू पी सी सिस्टम में एक मास्टर होता है, जो सम्प के पास लगता है, और हर पंप के लिए एक पंप नोड, बीस पंप तक। हर यूनिट का अपना लोरा एंटीना और आठ वोल्ट का पावर एडेप्टर होता है। साथ में सम्प के लिए तीन तक फ्लोट स्विच, और एंड्रॉइड फोन पर डब्ल्यू पी सी ऐप चाहिए।"
+      }
+    },
+    {
+      "key": "how",
+      "en": {
+        "tag": "How it works",
+        "title": "One Master, many pumps",
+        "points": [
+          "Floats tell the Master the sump level",
+          "Master commands pumps by LoRa radio",
+          "Pump Node switches the existing starter",
+          "Phone shows everything"
+        ],
+        "vo": "Here is how it works. The float switches tell the Master how full the sump is. The Master sends ON and OFF commands over long range LoRa radio. Each Pump Node switches its pump through the pump's existing starter, and reports back. Your phone shows every pump, live."
+      },
+      "hi": {
+        "tag": "यह कैसे काम करता है",
+        "title": "एक मास्टर, कई पंप",
+        "points": [
+          "फ्लोट मास्टर को सम्प का लेवल बताते हैं",
+          "मास्टर LoRa रेडियो से पंप चलाता है",
+          "पंप नोड मौजूदा स्टार्टर को चलाता है",
+          "फोन पर सब दिखता है"
+        ],
+        "vo": "यह ऐसे काम करता है। फ्लोट स्विच मास्टर को बताते हैं कि सम्प कितना भरा है। मास्टर लंबी दूरी के लोरा रेडियो से ऑन और ऑफ का आदेश भेजता है। हर पंप नोड, पंप के मौजूदा स्टार्टर के ज़रिए पंप चलाता है, और वापस जवाब देता है। आपके फोन पर हर पंप लाइव दिखता है।"
+      }
+    },
+    {
+      "key": "floats",
+      "en": {
+        "tag": "Installation · Step 1",
+        "title": "Fit the float switches",
+        "points": [
+          "L1 low, L2 middle, L3 near full",
+          "Wire to IN-L1, IN-L2, IN-L3",
+          "Common wire to COM",
+          "Level LED lights when water reaches it"
+        ],
+        "vo": "Step one. Fix the float switches inside the sump. Level one goes low, level two in the middle, and level three near the top. Wire them to the Master's terminals marked I N L one, two and three, with the common wire to C O M. When water lifts a float, its level light on the Master turns on."
+      },
+      "hi": {
+        "tag": "इंस्टॉलेशन · स्टेप 1",
+        "title": "फ्लोट स्विच लगाइए",
+        "points": [
+          "L1 नीचे, L2 बीच में, L3 ऊपर",
+          "IN-L1, IN-L2, IN-L3 पर तार",
+          "कॉमन तार COM पर",
+          "पानी पहुँचते ही लेवल LED जलती है"
+        ],
+        "vo": "स्टेप एक। सम्प के अंदर फ्लोट स्विच लगाइए। लेवल एक नीचे, लेवल दो बीच में, और लेवल तीन ऊपर के पास। इनके तार मास्टर के आई एन एल एक, दो और तीन टर्मिनल पर लगाइए, और कॉमन तार सी ओ एम पर। जब पानी फ्लोट को उठाता है, मास्टर पर उस लेवल की लाइट जल जाती है।"
+      }
+    },
+    {
+      "key": "master",
+      "en": {
+        "tag": "Installation · Step 2",
+        "title": "Install the Master",
+        "points": [
+          "Fit the antenna before power",
+          "Mount high, antenna upright",
+          "Connect the 8 V adapter to +8V",
+          "Optional: power-sense contact to NO PWR"
+        ],
+        "vo": "Step two. Mount the Master in a dry box near the sump, as high as you can, with the antenna standing upright. Always screw on the antenna before you switch on the power. Connect the eight volt adapter to plus eight V. If you want a power cut alert, connect a mains sensing contact to the NO PWR terminal."
+      },
+      "hi": {
+        "tag": "इंस्टॉलेशन · स्टेप 2",
+        "title": "मास्टर लगाइए",
+        "points": [
+          "बिजली से पहले एंटीना लगाइए",
+          "ऊँचाई पर, एंटीना सीधा",
+          "8 V एडेप्टर +8V पर",
+          "विकल्प: बिजली सेंस कॉन्टैक्ट NO PWR पर"
+        ],
+        "vo": "स्टेप दो। मास्टर को सम्प के पास एक सूखे बॉक्स में, जितना हो सके ऊँचाई पर लगाइए, और एंटीना सीधा खड़ा रखिए। बिजली चालू करने से पहले हमेशा एंटीना कस दीजिए। आठ वोल्ट एडेप्टर को प्लस आठ वी पर लगाइए। अगर बिजली जाने का अलर्ट चाहिए, तो मेन्स सेंसिंग कॉन्टैक्ट को नो पावर टर्मिनल पर लगाइए।"
+      }
+    },
+    {
+      "key": "pump",
+      "en": {
+        "tag": "Installation · Step 3",
+        "title": "Install a Pump Node at each pump",
+        "points": [
+          "PUMP relay contact to the starter control",
+          "Electrician only, mains switched off",
+          "I1: water-flow switch (optional)",
+          "I2: power-sense contact (optional)"
+        ],
+        "vo": "Step three. At every pump, fit a Pump Node with its antenna and eight volt adapter. The Pump Node's relay is a dry contact. A qualified electrician connects the PUMP terminals to the starter's control circuit, with the mains switched off. Never connect the motor directly. Optionally, connect a water flow switch to I one, and a power sensing contact to I two."
+      },
+      "hi": {
+        "tag": "इंस्टॉलेशन · स्टेप 3",
+        "title": "हर पंप पर पंप नोड लगाइए",
+        "points": [
+          "PUMP रिले कॉन्टैक्ट स्टार्टर कंट्रोल पर",
+          "सिर्फ़ इलेक्ट्रीशियन, मेन्स बंद करके",
+          "I1: पानी फ्लो स्विच (विकल्प)",
+          "I2: बिजली सेंस कॉन्टैक्ट (विकल्प)"
+        ],
+        "vo": "स्टेप तीन। हर पंप पर एक पंप नोड, उसके एंटीना और आठ वोल्ट एडेप्टर के साथ लगाइए। पंप नोड का रिले एक ड्राई कॉन्टैक्ट है। योग्य इलेक्ट्रीशियन, मेन्स बंद करके, पंप टर्मिनल को स्टार्टर के कंट्रोल सर्किट से जोड़ता है। मोटर को कभी सीधे मत जोड़िए। चाहें तो पानी का फ्लो स्विच आई एक पर, और बिजली सेंसिंग कॉन्टैक्ट आई दो पर लगाइए।"
+      }
+    },
+    {
+      "key": "app",
+      "en": {
+        "tag": "The app",
+        "title": "Install the WPC app",
+        "points": [
+          "Android app from your dealer",
+          "Status · Assign · Provision tabs",
+          "Top right: Local or Cloud",
+          "Phone joins the device's own Wi-Fi"
+        ],
+        "vo": "Install the W P C app on your Android phone. Your dealer will share the link. The app has three tabs: Status, Assign and Provision. The button at the top right shows whether you are connected locally or through the cloud. For local setup, the phone joins the Wi-Fi network of the Master or the Pump Node directly."
+      },
+      "hi": {
+        "tag": "ऐप",
+        "title": "WPC ऐप इंस्टॉल कीजिए",
+        "points": [
+          "एंड्रॉइड ऐप, डीलर से लिंक",
+          "Status · Assign · Provision टैब",
+          "ऊपर दाएँ: Local या Cloud",
+          "फोन डिवाइस के अपने Wi-Fi से जुड़ता है"
+        ],
+        "vo": "अपने एंड्रॉइड फोन पर डब्ल्यू पी सी ऐप इंस्टॉल कीजिए। आपका डीलर लिंक भेजेगा। ऐप में तीन टैब हैं: स्टेटस, असाइन और प्रोविज़न। ऊपर दाईं ओर का बटन बताता है कि आप लोकल जुड़े हैं या क्लाउड से। लोकल सेटअप के लिए फोन सीधे मास्टर या पंप नोड के वाई फाई से जुड़ता है।"
+      }
+    },
+    {
+      "key": "pair",
+      "en": {
+        "tag": "Setup · Step 4",
+        "title": "Pair each pump with the Master",
+        "points": [
+          "Phone Wi-Fi: WPC-Pump-xxxx",
+          "Provision tab: type the 8-letter Master ID",
+          "Tap Save, wait about 15 s",
+          "Joined: Yes. Repeat for every pump"
+        ],
+        "vo": "Step four. Pair each pump with the Master. Stand near the pump and connect your phone to its Wi-Fi, named W P C Pump, followed by a number. Open the Provision tab. Type the eight character Master I D, which is part of the Master's Wi-Fi name, and tap Save. Within about fifteen seconds, Joined changes to Yes. Repeat this for every pump."
+      },
+      "hi": {
+        "tag": "सेटअप · स्टेप 4",
+        "title": "हर पंप को मास्टर से जोड़िए",
+        "points": [
+          "फोन Wi-Fi: WPC-Pump-xxxx",
+          "Provision टैब: 8 अक्षर का मास्टर ID",
+          "Save दबाइए, लगभग 15 सेकंड",
+          "Joined: Yes. हर पंप के लिए दोहराइए"
+        ],
+        "vo": "स्टेप चार। हर पंप को मास्टर से जोड़िए। पंप के पास खड़े होकर फोन को उसके वाई फाई से जोड़िए, जिसका नाम डब्ल्यू पी सी पंप और एक नंबर है। प्रोविज़न टैब खोलिए। आठ अक्षर का मास्टर आई डी लिखिए, जो मास्टर के वाई फाई नाम में होता है, और सेव दबाइए। लगभग पंद्रह सेकंड में जॉइन्ड, यस हो जाता है। हर पंप के लिए यही दोहराइए।"
+      }
+    },
+    {
+      "key": "assign",
+      "en": {
+        "tag": "Setup · Step 5",
+        "title": "Name pumps and assign levels",
+        "points": [
+          "Phone Wi-Fi: WPC-Master-xxxxxxxx",
+          "Assign tab: number of levels",
+          "Rename each pump",
+          "Tick which pumps work at each level"
+        ],
+        "vo": "Step five. Connect your phone to the Master's Wi-Fi and open the Assign tab. Choose how many float levels you fitted. Give each pump a name you will recognise, like Well near road. Then tick which pumps should work for each level. Level debounce and radio power can stay at their default values."
+      },
+      "hi": {
+        "tag": "सेटअप · स्टेप 5",
+        "title": "पंप का नाम और लेवल",
+        "points": [
+          "फोन Wi-Fi: WPC-Master-xxxxxxxx",
+          "Assign टैब: लेवल की संख्या",
+          "हर पंप का नाम रखिए",
+          "हर लेवल के लिए पंप चुनिए"
+        ],
+        "vo": "स्टेप पाँच। फोन को मास्टर के वाई फाई से जोड़िए और असाइन टैब खोलिए। जितने फ्लोट लेवल लगाए हैं, वह संख्या चुनिए। हर पंप को ऐसा नाम दीजिए जो आप पहचान सकें, जैसे सड़क वाला कुआँ। फिर चुनिए कि हर लेवल के लिए कौन से पंप चलें। लेवल डिबाउंस और रेडियो पावर को डिफ़ॉल्ट पर ही रहने दीजिए।"
+      }
+    },
+    {
+      "key": "auto",
+      "en": {
+        "tag": "Automatic mode",
+        "title": "How pumps follow the level",
+        "points": [
+          "A pump runs while water is below its level",
+          "Level 1 pumps stop first",
+          "Level 3 pumps run until full",
+          "Pumps start one at a time, seconds apart"
+        ],
+        "vo": "In automatic mode, a pump runs while the water is below its assigned level. As the sump fills, pumps on level one stop first, then level two. Pumps on level three keep running until the sump is full. When the level drops, they start again, one at a time, a few seconds apart, so the starters are not stressed."
+      },
+      "hi": {
+        "tag": "ऑटोमैटिक मोड",
+        "title": "पंप लेवल के हिसाब से चलते हैं",
+        "points": [
+          "पानी लेवल से नीचे हो तो पंप चलता है",
+          "लेवल 1 के पंप पहले रुकते हैं",
+          "लेवल 3 के पंप भरने तक चलते हैं",
+          "पंप एक-एक करके, कुछ सेकंड के अंतर से"
+        ],
+        "vo": "ऑटोमैटिक मोड में, जब तक पानी पंप के लेवल से नीचे है, पंप चलता है। सम्प भरने पर पहले लेवल एक के पंप रुकते हैं, फिर लेवल दो के। लेवल तीन के पंप सम्प भरने तक चलते रहते हैं। लेवल गिरने पर वे फिर से एक-एक करके, कुछ सेकंड के अंतर से चालू होते हैं, ताकि स्टार्टर पर ज़ोर न पड़े।"
+      }
+    },
+    {
+      "key": "status",
+      "en": {
+        "tag": "Daily use",
+        "title": "The Status screen",
+        "points": [
+          "Running · Idle · Offline",
+          "Power OK and Flow confirmed",
+          "LoRa signal: good, weak or poor",
+          "Red banner if power fails"
+        ],
+        "vo": "The Status screen is what you will use every day. Each level box lists its pumps. Every pump shows Running, Idle or Offline, whether its power is OK, and whether water flow is confirmed. The LoRa line shows signal strength as good, weak or poor, with missed polls. A red banner warns you when there is no power."
+      },
+      "hi": {
+        "tag": "रोज़ का उपयोग",
+        "title": "स्टेटस स्क्रीन",
+        "points": [
+          "Running · Idle · Offline",
+          "Power OK और Flow confirmed",
+          "LoRa सिग्नल: good, weak या poor",
+          "बिजली जाने पर लाल बैनर"
+        ],
+        "vo": "स्टेटस स्क्रीन आप रोज़ इस्तेमाल करेंगे। हर लेवल बॉक्स में उसके पंप दिखते हैं। हर पंप के लिए रनिंग, आइडल या ऑफ़लाइन दिखता है, बिजली ठीक है या नहीं, और पानी का फ्लो पक्का है या नहीं। लोरा लाइन सिग्नल को गुड, वीक या पुअर बताती है, और छूटे हुए पोल भी। बिजली न होने पर लाल बैनर चेतावनी देता है।"
+      }
+    },
+    {
+      "key": "manual",
+      "en": {
+        "tag": "Daily use",
+        "title": "Manual ON / OFF",
+        "points": [
+          "Turn on Manual for a pump",
+          "Choose ON or OFF",
+          "Hand icon = manual control",
+          "Turn Manual off to return to Auto"
+        ],
+        "vo": "To control a pump yourself, turn on its Manual switch and choose ON or OFF. A hand icon reminds everyone that this pump is under manual control and will not follow the level. Turn Manual off to hand it back to automatic mode. If the Master restarts, all pumps return to automatic."
+      },
+      "hi": {
+        "tag": "रोज़ का उपयोग",
+        "title": "मैनुअल ON / OFF",
+        "points": [
+          "पंप का Manual चालू कीजिए",
+          "ON या OFF चुनिए",
+          "हाथ का निशान = मैनुअल कंट्रोल",
+          "Manual बंद = वापस ऑटो"
+        ],
+        "vo": "पंप को खुद चलाने के लिए उसका मैनुअल स्विच चालू कीजिए और ऑन या ऑफ चुनिए। हाथ का निशान सबको याद दिलाता है कि यह पंप मैनुअल कंट्रोल में है और लेवल के हिसाब से नहीं चलेगा। मैनुअल बंद करते ही पंप फिर ऑटोमैटिक हो जाता है। मास्टर रीस्टार्ट होने पर सभी पंप ऑटोमैटिक में लौट आते हैं।"
+      }
+    },
+    {
+      "key": "cloud",
+      "en": {
+        "tag": "Remote control",
+        "title": "Monitor from anywhere",
+        "points": [
+          "On Master Wi-Fi: Connection screen",
+          "Scan, pick farm Wi-Fi (2.4 GHz), Save",
+          "Wi-Fi LED double blink = internet",
+          "Add installation, choose Cloud"
+        ],
+        "vo": "To use W P C from anywhere, give the Master your farm Wi-Fi. While connected to the Master, tap the button at the top right to open Connection. Scan for Wi-Fi networks, pick your farm router, enter the password and tap Save to Master. When the Master's Wi-Fi light blinks twice and pauses, it is on the internet. Add this installation, choose Cloud, and you can now watch and control your pumps from any network."
+      },
+      "hi": {
+        "tag": "दूर से कंट्रोल",
+        "title": "कहीं से भी देखिए",
+        "points": [
+          "मास्टर Wi-Fi पर: Connection स्क्रीन",
+          "स्कैन, खेत का Wi-Fi (2.4 GHz), Save",
+          "Wi-Fi LED दो बार झपके = इंटरनेट",
+          "इंस्टॉलेशन जोड़िए, Cloud चुनिए"
+        ],
+        "vo": "डब्ल्यू पी सी को कहीं से भी चलाने के लिए मास्टर को खेत का वाई फाई दीजिए। मास्टर से जुड़े रहते हुए ऊपर दाईं ओर का बटन दबाकर कनेक्शन खोलिए। वाई फाई नेटवर्क स्कैन कीजिए, अपना राउटर चुनिए, पासवर्ड डालिए और सेव टू मास्टर दबाइए। जब मास्टर की वाई फाई लाइट दो बार झपककर रुके, तो वह इंटरनेट पर है। यह इंस्टॉलेशन जोड़िए, क्लाउड चुनिए, और अब किसी भी नेटवर्क से पंप देखिए और चलाइए।"
+      }
+    },
+    {
+      "key": "safety",
+      "en": {
+        "tag": "Built-in safety",
+        "title": "Safe by design",
+        "points": [
+          "No radio contact for 60 s: pump turns OFF",
+          "Unpaired pump stays OFF",
+          "Power cut: restarts in Auto by itself",
+          "Offline banner shows old data clearly"
+        ],
+        "vo": "W P C is safe by design. If a Pump Node loses contact with the Master for one minute, it switches its pump off. A pump that is not paired always stays off. After a power cut, the Master starts again in automatic mode by itself. In cloud mode, an orange banner tells you when the Master is offline, so old data never looks live."
+      },
+      "hi": {
+        "tag": "अंदर से सुरक्षित",
+        "title": "सुरक्षित बनावट",
+        "points": [
+          "60 सेकंड रेडियो संपर्क नहीं: पंप OFF",
+          "बिना जोड़ा पंप OFF रहता है",
+          "बिजली कटने के बाद अपने-आप ऑटो में",
+          "ऑफ़लाइन बैनर पुराना डेटा बताता है"
+        ],
+        "vo": "डब्ल्यू पी सी सुरक्षित तरीके से बना है। अगर पंप नोड का मास्टर से संपर्क एक मिनट तक टूट जाए, तो वह पंप बंद कर देता है। बिना जोड़ा पंप हमेशा बंद रहता है। बिजली कटने के बाद मास्टर अपने-आप ऑटोमैटिक मोड में शुरू होता है। क्लाउड मोड में नारंगी बैनर बताता है कि मास्टर ऑफ़लाइन है, ताकि पुराना डेटा लाइव न लगे।"
+      }
+    },
+    {
+      "key": "leds",
+      "en": {
+        "tag": "Reading the lights",
+        "title": "LED guide",
+        "points": [
+          "Master Wi-Fi LED tells its connection",
+          "Level LEDs: water reached that float",
+          "Pump LED (yellow): relay ON",
+          "LoRa LED: 1 blink sent, 2 blinks received"
+        ],
+        "vo": "The lights tell you a lot. On the Master, the Wi-Fi light blinks slowly when it is ready, fast when a phone is connected, and twice with a pause when it is on the internet. Level lights show which floats have water. On the Pump Node, the yellow pump light means the relay is on, and the blue LoRa light blinks once when it sends and twice when it receives."
+      },
+      "hi": {
+        "tag": "लाइट पढ़ना",
+        "title": "LED गाइड",
+        "points": [
+          "मास्टर Wi-Fi LED कनेक्शन बताती है",
+          "लेवल LED: पानी उस फ्लोट तक",
+          "पंप LED (पीली): रिले ON",
+          "LoRa LED: 1 झपक भेजा, 2 झपक मिला"
+        ],
+        "vo": "लाइटें बहुत कुछ बताती हैं। मास्टर पर वाई फाई लाइट तैयार होने पर धीरे झपकती है, फोन जुड़ा हो तो तेज़, और इंटरनेट पर हो तो दो बार झपककर रुकती है। लेवल लाइटें बताती हैं कि किन फ्लोट तक पानी है। पंप नोड पर पीली पंप लाइट का मतलब रिले चालू है, और नीली लोरा लाइट भेजने पर एक बार और पाने पर दो बार झपकती है।"
+      }
+    },
+    {
+      "key": "trouble",
+      "en": {
+        "tag": "Troubleshooting",
+        "title": "If something is wrong",
+        "points": [
+          "Offline or poor signal: raise antennas, check power",
+          "Still weak: increase radio power on both ends",
+          "Running but No flow yet: check pump and water",
+          "Moving a pump: Unpair on Master + Forget on Pump"
+        ],
+        "vo": "If a pump shows Offline or a poor signal, check its power and antenna, and mount the antennas higher with fewer walls and trees in the way. If it is still weak, increase the radio power on both the Master and the Pump Node. If a pump is Running but shows No flow yet, check the pump, the starter and the water source. To move a pump to another Master, unpair it on the Master and tap Forget this Master on the pump."
+      },
+      "hi": {
+        "tag": "समस्या समाधान",
+        "title": "कुछ गड़बड़ हो तो",
+        "points": [
+          "Offline या poor सिग्नल: एंटीना ऊँचा, बिजली जाँचें",
+          "फिर भी कमज़ोर: दोनों ओर रेडियो पावर बढ़ाएँ",
+          "Running पर No flow yet: पंप और पानी जाँचें",
+          "पंप हटाना: मास्टर पर Unpair + पंप पर Forget"
+        ],
+        "vo": "अगर पंप ऑफ़लाइन या पुअर सिग्नल दिखाए, तो उसकी बिजली और एंटीना जाँचिए, और एंटीना ऊँचा लगाइए ताकि बीच में दीवारें और पेड़ कम हों। फिर भी कमज़ोर हो, तो मास्टर और पंप नोड दोनों पर रेडियो पावर बढ़ाइए। अगर पंप रनिंग है पर नो फ्लो येट दिखे, तो पंप, स्टार्टर और पानी का स्रोत जाँचिए। पंप को दूसरे मास्टर पर ले जाने के लिए, मास्टर पर अनपेयर कीजिए और पंप पर फॉरगेट दिस मास्टर दबाइए।"
+      }
+    },
+    {
+      "key": "end",
+      "en": {
+        "tag": "",
+        "title": "You're all set",
+        "points": [
+          "Fit floats, Master and Pump Nodes",
+          "Pair pumps and assign levels",
+          "Watch and control on the app"
+        ],
+        "vo": "That's it. Your pumps now look after the sump, day and night. For help, call Agri Sensors and Controls, or your dealer."
+      },
+      "hi": {
+        "tag": "",
+        "title": "सब तैयार है",
+        "points": [
+          "फ्लोट, मास्टर और पंप नोड लगाइए",
+          "पंप जोड़िए और लेवल चुनिए",
+          "ऐप पर देखिए और चलाइए"
+        ],
+        "vo": "बस इतना ही। अब आपके पंप दिन और रात सम्प का ध्यान रखेंगे। मदद के लिए एग्री सेंसर्स एंड कंट्रोल्स को, या अपने डीलर को कॉल कीजिए।"
+      }
+    }
+  ],
+  "labels": {
+    "hi": {
+      "Master": "मास्टर",
+      "Pump Node": "पंप नोड",
+      "Pump": "पंप",
+      "Sump": "सम्प",
+      "Starter": "स्टार्टर",
+      "Phone": "फोन",
+      "Float switches": "फ्लोट स्विच",
+      "Antenna": "एंटीना",
+      "8 V adapter": "8 V एडेप्टर",
+      "WPC app": "WPC ऐप",
+      "up to 20": "20 तक",
+      "Mains OFF": "मेन्स बंद",
+      "Electrician": "इलेक्ट्रीशियन",
+      "Water flow switch": "पानी फ्लो स्विच",
+      "Power sense": "बिजली सेंस",
+      "Full": "भरा",
+      "Running": "Running",
+      "Stopped": "रुका",
+      "Farm Wi-Fi": "खेत का Wi-Fi",
+      "Internet": "इंटरनेट",
+      "Anywhere": "कहीं से भी",
+      "Slow blink": "धीरे झपक",
+      "Fast blink": "तेज़ झपक",
+      "Double blink": "दो बार झपक",
+      "Ready": "तैयार",
+      "Phone connected": "फोन जुड़ा",
+      "On internet": "इंटरनेट पर",
+      "Relay ON": "रिले ON",
+      "Sent": "भेजा",
+      "Received": "मिला",
+      "Water here": "पानी यहाँ तक",
+      "No contact 60 s": "60 s संपर्क नहीं",
+      "Pump OFF": "पंप OFF",
+      "Power cut": "बिजली गई",
+      "Back in Auto": "वापस ऑटो",
+      "Master Wi-Fi LED": "मास्टर Wi-Fi LED",
+      "Pump Node LEDs": "पंप नोड LED",
+      "Level LEDs": "लेवल LED",
+      "Help": "मदद",
+      "Sump level": "सम्प लेवल",
+      "Raise antenna": "एंटीना ऊँचा",
+      "Fewer walls and trees": "कम दीवार और पेड़",
+      "Raise radio power": "रेडियो पावर बढ़ाएँ",
+      "Wi-Fi": "Wi-Fi",
+      "Connect": "जोड़ें"
+    }
+  }
+}
