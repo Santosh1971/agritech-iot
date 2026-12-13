@@ -14,9 +14,21 @@ Token: BENCH_TOKEN env var, or the file ~/.config/agrisense/bench_token
   bench.py reset [-w 8]                     reset the board, show the boot log
   bench.py flash image.bin [--offset 0x0]   queue a flash, follow its progress
 """
-import argparse, json, os, re, sys, time, urllib.error, urllib.request, uuid
+import argparse, json, os, re, ssl, sys, time, urllib.error, urllib.request, uuid
 
 BASE = os.environ.get("BENCH_URL", "https://agrisenseandcontrol.in")
+
+
+def tls():
+    """Some bundled Pythons (e.g. PlatformIO's) ship without CA certificates:
+    fall back to the system bundle."""
+    ctx = ssl.create_default_context()
+    if not ctx.cert_store_stats().get("x509_ca"):
+        for f in ("/etc/ssl/cert.pem", "/etc/ssl/certs/ca-certificates.crt"):
+            if os.path.exists(f):
+                ctx.load_verify_locations(f)
+                break
+    return ctx
 
 
 def token():
@@ -37,7 +49,7 @@ def req(method, path, body=None, ctype=None):
     if ctype:
         r.add_header("Content-Type", ctype)
     try:
-        with urllib.request.urlopen(r, timeout=30) as res:
+        with urllib.request.urlopen(r, timeout=30, context=tls()) as res:
             if "/login" in res.url:
                 sys.exit("Unauthorized: the server did not accept the bench token")
             return json.loads(res.read())
