@@ -53,7 +53,7 @@ ever changes, which is rare -- if that happens:
 cd products/FG1-flowguard/firmware
 pio run -e esp32dev_ds1307
 cp .pio/build/esp32dev_ds1307/{bootloader,partitions}.bin \
-   ../../projects/tools/production-tester-cli/assets/
+   ../../tools/production-tester-cli/assets/
 ```
 
 and commit the updated files.)
@@ -61,7 +61,7 @@ and commit the updated files.)
 Install dependencies once:
 
 ```bash
-cd projects/tools/production-tester-cli
+cd tools/production-tester-cli
 pip install -r requirements.txt
 ```
 

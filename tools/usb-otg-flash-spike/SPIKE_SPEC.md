@@ -38,7 +38,7 @@ off-the-shelf Android libraries?**
 | MCU | ESP32 (`esp32dev`) |
 | UART bridge | CP2102 (confirmed in KiCad schematic) |
 | Partition table | `min_spiffs.csv` — irrelevant here; this spike writes to the existing app partition, doesn't repartition |
-| Test bin | Any known-good build from [`products/FG1-flowguard/firmware`](../../../products/FG1-flowguard/firmware) — use the `esp32dev_ds1307` bench environment, not a field DS3231 build (see commit `a32d225`, which made `ds1307` the default bench target) |
+| Test bin | Any known-good build from [`products/FG1-flowguard/firmware`](../../products/FG1-flowguard/firmware) — use the `esp32dev_ds1307` bench environment, not a field DS3231 build (see commit `a32d225`, which made `ds1307` the default bench target) |
 | Cable | USB-OTG adapter (USB-A/C female to phone's port) + standard USB-A-to-micro/USB cable to the board |
 | Phone | Any Android phone with USB Host (OTG) support — confirm target phone(s) before testing, not all budget Android phones ship OTG-enabled |
 

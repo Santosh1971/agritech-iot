@@ -16,7 +16,7 @@
       "name": "fg1-tester-web",
       "runtimeExecutable": "python3",
       "runtimeArgs": [
-        "projects/tools/production-tester-cli/web_ui.py"
+        "tools/production-tester-cli/web_ui.py"
       ],
       "port": 8420
     },

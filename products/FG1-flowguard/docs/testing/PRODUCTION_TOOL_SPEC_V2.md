@@ -10,7 +10,7 @@
 > still the procedural reference this tool implements.
 
 Status: Draft v2, written 2026-09-16 against the app and firmware as
-they actually exist in this repo (`projects/tools/flasher-tester-app`,
+they actually exist in this repo (`tools/flasher-tester-app`,
 `products/FG1-flowguard/firmware`, `products/FG1-flowguard/testing/jig_firmware/esp32_usb_serial`).
 Not yet fully built — §5 is the agreed session flow; §7 is new app-side
 work (`MqttCommander`) not yet written.

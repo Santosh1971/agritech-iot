@@ -9,7 +9,7 @@ swaps the download step for reading firmware.bin off disk.
 """
 import sys
 import time
-sys.path.insert(0, "/Users/santoshkrjha/Projects/agritech-iot/projects/tools/production-tester-cli")
+sys.path.insert(0, "/Users/santoshkrjha/Projects/agritech-iot/tools/production-tester-cli")
 
 from pathlib import Path
 from production_tester import flasher, ui

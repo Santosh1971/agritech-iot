@@ -13,7 +13,7 @@ build, not a field DS3231 build —
 cd products/FG1-flowguard/firmware
 pio run -e esp32dev_ds1307
 cp .pio/build/esp32dev_ds1307/{bootloader,partitions,firmware}.bin \
-   ../../projects/tools/usb-otg-flash-spike/flasher-spike-app/app/src/main/assets/
+   ../../tools/usb-otg-flash-spike/flasher-spike-app/app/src/main/assets/
 ```
 
 These are gitignored (`*.bin` under this folder) — same convention as

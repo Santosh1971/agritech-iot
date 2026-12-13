@@ -21,7 +21,7 @@ Regenerate after a partition-table or toolchain change:
 cd products/FG1-flowguard/firmware
 pio run -e esp32dev_ds1307
 cp .pio/build/esp32dev_ds1307/{bootloader,partitions}.bin \
-   ../../projects/tools/flasher-tester-app/app/src/main/assets/
+   ../../tools/flasher-tester-app/app/src/main/assets/
 ```
 
 Gitignored (`*.bin` under this folder) -- don't commit compiled binaries here.

@@ -77,7 +77,7 @@ Rows marked ✅ were **decided on 2026-10-07**. All other rows are still *propos
 | HW-10 | GSM/4G slot with its own supply rail sized for transmit peaks, and a SIM holder. | — | ✔ |
 | HW-11 | Silkscreen prints each port name (S1, I2C-1, OUT1…) large and next to its connector, matching the names in the studio. | ✔ | ✔ |
 | HW-12 | **Board ID:** a resistor divider on one ADC pin with a different value on each variant, so the firmware can tell Mini from Mega. It allows future variants. | ✔ | ✔ |
-| HW-13 | Test pads for the production tester (`projects/tools/production-tester-cli`). | ✔ | ✔ |
+| HW-13 | Test pads for the production tester (`tools/production-tester-cli`). | ✔ | ✔ |
 | HW-14 | Total cost of the parts on the board, excluding modules: Mini ≤ ₹ *TBD*, Mega ≤ ₹ *TBD*. | | |
 | HW-15 | **RTC:** DS3231-class RTC with a CR2032/CR1220 backup cell, on the internal I²C bus (separate from the student I²C ports). Its alarm output is wired to a wake-capable GPIO. | ✔ | ✔ |
 | HW-16 | **Mega pin budget is tight:** 8 ports, 4 relays, valve driver, LoRa (7 pins), GSM, RS-485, USB, I²C, LED, buzzer and button. The architecture stage decides whether the relays and LED or buzzer move onto an I²C I/O expander (e.g. TCA9554) to free GPIOs. | — | ✔ |
