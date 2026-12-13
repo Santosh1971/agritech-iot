@@ -36,6 +36,18 @@ jobs:
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
             "ndk;27.0.12077973" "cmake;3.22.1"
 
+      - name: Write secrets.properties
+        env:
+          OTA_USERNAME: ${{ secrets.NB_FLASHER_OTA_USERNAME }}
+          OTA_PASSWORD: ${{ secrets.NB_FLASHER_OTA_PASSWORD }}
+        run: |
+          # Without these GitHub secrets the APK still builds, but OTA uploads are rejected.
+          if [ -n "$OTA_USERNAME" ]; then
+            printf 'OTA_USERNAME=%s\nOTA_PASSWORD=%s\n' "$OTA_USERNAME" "$OTA_PASSWORD" > secrets.properties
+          else
+            echo "::warning::NB_FLASHER_OTA_USERNAME/PASSWORD secrets not set: OTA uploads from this build will fail"
+          fi
+
       - name: Build debug APK
         run: |
           SHORT_SHA=$(git rev-parse --short HEAD)

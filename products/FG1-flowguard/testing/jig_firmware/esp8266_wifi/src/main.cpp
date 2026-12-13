@@ -51,10 +51,12 @@
 #include <ESP8266WiFi.h>
 #include <ESP8266WebServer.h>
 #include <ESP8266mDNS.h>
+// Device credentials: the FG1 firmware's gitignored Secrets.h (copy its Secrets.example.h).
+#include "../../../../firmware/include/Secrets.h"
 
 // ---------- Config — tune for your bench ----------
 const char *TARGET_SSID_PREFIX = "SWC_";       // DUT SoftAP SSIDs look like "SWC_001_A1B2"
-const char *JOIN_PASSWORD      = "water1234";  // must match firmware's SOFTAP_PASSWORD (Config.h)
+const char *JOIN_PASSWORD      = SOFTAP_PASSWORD;  // the DUT's SoftAP password (Secrets.h)
 const char *MDNS_NAME          = "fg1jig";     // mDNS is kept for laptop-side debugging
                                                 // (macOS/Linux resolve .local natively), but
                                                 // NOT relied on by the phone app -- stock

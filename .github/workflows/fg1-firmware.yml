@@ -27,6 +27,27 @@ jobs:
       - name: Install PlatformIO
         run: pip install --upgrade platformio
 
+      - name: Write include/Secrets.h
+        working-directory: products/FG1-flowguard/firmware
+        # Same values as the units in the field run (FG1_FW_* repo secrets).
+        env:
+          MQTT_USER: ${{ secrets.FG1_FW_MQTT_USER }}
+          MQTT_PASS: ${{ secrets.FG1_FW_MQTT_PASS }}
+          SOFTAP_PASSWORD: ${{ secrets.FG1_FW_SOFTAP_PASSWORD }}
+          OTA_USERNAME: ${{ secrets.FG1_FW_OTA_USERNAME }}
+          OTA_PASSWORD: ${{ secrets.FG1_FW_OTA_PASSWORD }}
+        run: |
+          for k in MQTT_USER MQTT_PASS SOFTAP_PASSWORD OTA_USERNAME OTA_PASSWORD; do
+            if [ -z "${!k}" ]; then echo "::error::Secret FG1_FW_$k is not set"; exit 1; fi
+          done
+          {
+            echo "#pragma once"
+            echo "// Written by CI from repo secrets."
+            for k in MQTT_USER MQTT_PASS SOFTAP_PASSWORD OTA_USERNAME OTA_PASSWORD; do
+              printf '#define %-16s "%s"\n' "$k" "${!k}"
+            done
+          } > include/Secrets.h
+
       - name: Build
         working-directory: products/FG1-flowguard/firmware
         run: |

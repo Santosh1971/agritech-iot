@@ -17,15 +17,28 @@ caused most of this project's earlier debugging sessions.
 from __future__ import annotations
 
 import json
+import os
 import time
+from pathlib import Path
 from typing import Callable, Optional
 
 import serial
 
-# Must match Config.h's SOFTAP_PASSWORD and the jig firmware's own copy of
-# it -- a single shared value across the fleet, not per-device. Update all
-# three together if it ever changes.
-SOFTAP_PASSWORD = "water1234"
+# The DUT's SoftAP password must match the firmware's SOFTAP_PASSWORD. It is a
+# device credential and this repo is public, so it is read at run time, never
+# kept in source: FG1_SOFTAP_PASSWORD env var, else this one-line local file.
+SOFTAP_PASSWORD_FILE = Path.home() / ".nbagri_production_tester" / "softap_password"
+
+
+def softap_password() -> str:
+    pw = os.environ.get("FG1_SOFTAP_PASSWORD", "").strip()
+    if not pw and SOFTAP_PASSWORD_FILE.exists():
+        pw = SOFTAP_PASSWORD_FILE.read_text().strip()
+    if not pw:
+        raise RuntimeError(
+            "FG1 SoftAP password not set: set FG1_SOFTAP_PASSWORD or put it in "
+            f"{SOFTAP_PASSWORD_FILE} (must match SOFTAP_PASSWORD in the FG1 firmware)")
+    return pw
 
 
 class JigClient:
@@ -172,7 +185,7 @@ class JigClient:
         return False
 
     def join_dut_softap(self, device_id: str) -> bool:
-        return self.join_ap_with_poll(device_id, SOFTAP_PASSWORD)
+        return self.join_ap_with_poll(device_id, softap_password())
 
     def leave_wifi(self, timeout_s: float = 3.0) -> bool:
         return self._send_and_read_line("LEAVE_WIFI", timeout_s) == "OK"

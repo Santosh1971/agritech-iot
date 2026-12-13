@@ -14,8 +14,11 @@ class MqttService implements DeviceService {
   // actually defaults to. That mismatch meant the app and device could
   // never rendezvous over Cloud mode even when both had real internet.
   static const String _broker = 'mqtt.agrisenseandcontrol.in';
-  static const String _mqttUser = 'fg1-device';
-  static const String _mqttPass = 'asacfg1';
+  // Broker login is compiled in at build time, never kept in this (public) repo:
+  //   flutter build appbundle --dart-define-from-file=secrets.json
+  // (secrets.json is gitignored; copy secrets.example.json). Without it Cloud mode can't log in.
+  static const String _mqttUser = String.fromEnvironment('FG1_MQTT_USER');
+  static const String _mqttPass = String.fromEnvironment('FG1_MQTT_PASS');
   static const int    _port   = 1883;
 
   // Topics are now scoped to a specific physical device via its 4-char
@@ -83,6 +86,9 @@ class MqttService implements DeviceService {
     _client!.onDisconnected = _onDisconnected;
     _client!.onConnected    = _onConnected;
 
+    if (_mqttUser.isEmpty) {
+      print('[MQTT] Built without FG1_MQTT_USER/FG1_MQTT_PASS (--dart-define-from-file=secrets.json): broker will refuse the login');
+    }
     final connMsg = MqttConnectMessage()
         .withClientIdentifier(clientId)
         .authenticateAs(_mqttUser, _mqttPass)

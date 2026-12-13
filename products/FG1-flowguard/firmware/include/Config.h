@@ -18,8 +18,10 @@
 // ---------- MQTT ----------
 #define MQTT_BROKER         "mqtt.agrisenseandcontrol.in"
 #define MQTT_PORT           1883
-#define MQTT_USER           "fg1-device"
-#define MQTT_PASS           "asacfg1"
+// MQTT_USER / MQTT_PASS, SOFTAP_PASSWORD and OTA_USERNAME / OTA_PASSWORD come
+// from include/Secrets.h: gitignored (this repo is public), written by CI from
+// the FG1_FW_* repo secrets. Copy Secrets.example.h to build locally.
+#include "Secrets.h"
 // Topics are now built at runtime in MQTTClient.cpp from the actual
 // per-device ID (see computeDeviceId() in main.cpp) — these used to be
 // fixed here at compile time as "swc/SWC_001/...", which every physical
@@ -27,7 +29,7 @@
 // unit in Cloud mode at once.
 // ---------- WiFi fallback (SoftAP, no field WiFi available) ----------
 #define SOFTAP_SSID             DEVICE_ID
-#define SOFTAP_PASSWORD         "water1234"  // TODO: derive per-device password for production
+// SOFTAP_PASSWORD is in Secrets.h. TODO: derive a per-device password for production.
 #define WIFI_CONNECT_TIMEOUT_MS 15000        // boot-time connect attempt
 #define WIFI_RETRY_INTERVAL_MS  60000        // background retry while in fallback
 
@@ -40,8 +42,7 @@
 // working over STA. Must match WifiOtaFlasher.kt's OTA_USERNAME/PASSWORD on
 // the app side — same TODO as SOFTAP_PASSWORD above about deriving this
 // per-device before this ships to a dealer network.
-#define OTA_USERNAME            "nbagri"
-#define OTA_PASSWORD            "flash-nb-2026"
+// OTA_USERNAME / OTA_PASSWORD are in Secrets.h.
 
 // ---------- GPIO ----------
 // Pin assignments per current FG1 schematic (ESP32-30pin dev kit sheet).

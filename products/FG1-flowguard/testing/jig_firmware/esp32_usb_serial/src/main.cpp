@@ -57,6 +57,8 @@
 #include <WiFi.h>
 #include <HTTPClient.h>
 #include <PubSubClient.h>
+// Device credentials: the FG1 firmware's gitignored Secrets.h (copy its Secrets.example.h).
+#include "../../../../firmware/include/Secrets.h"
 
 // 2026-09-18: moved off GPIO32 permanently -- this is very likely the
 // actual root cause of the flow_sensor "0.00L" result chased across this
@@ -188,8 +190,7 @@ void handleLanHttpCmd(const String &args) {
 // library, same behavior, nothing new to validate.
 const char* MQTT_BROKER = "mqtt.agrisenseandcontrol.in";
 const uint16_t MQTT_PORT = 1883;
-const char* MQTT_USER = "fg1-device";
-const char* MQTT_PASS = "asacfg1";
+// MQTT_USER / MQTT_PASS come from Secrets.h.
 
 WiFiClient mqttNetClient;
 PubSubClient mqttClient(mqttNetClient);

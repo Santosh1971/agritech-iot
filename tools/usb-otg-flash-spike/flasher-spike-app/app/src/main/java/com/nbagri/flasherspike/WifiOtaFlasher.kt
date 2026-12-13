@@ -169,8 +169,9 @@ class WifiOtaFlasher(private val context: Context) {
     companion object {
         private const val CHUNK_SIZE = 1024
         private const val CHUNK_DELAY_MS = 15L
-        // Must match Config.h's OTA_USERNAME/OTA_PASSWORD on the firmware side.
-        private const val OTA_USERNAME = "nbagri"
-        private const val OTA_PASSWORD = "flash-nb-2026"
+        // Must match Config.h's OTA_USERNAME/OTA_PASSWORD on the firmware side;
+        // the values come from secrets.properties via BuildConfig.
+        private val OTA_USERNAME = BuildConfig.OTA_USERNAME
+        private val OTA_PASSWORD = BuildConfig.OTA_PASSWORD
     }
 }

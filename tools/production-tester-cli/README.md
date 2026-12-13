@@ -86,6 +86,15 @@ This is the recommended way to start each day's testing on Windows; it
 also means you never have to remember to `git pull` or restart the
 server yourself after an update.
 
+### FG1 SoftAP password (once per machine)
+
+The jig joins each unit's SoftAP with the FG1 firmware's `SOFTAP_PASSWORD`.
+It is not kept in this (public) repo: put it in the one-line file
+`~/.nbagri_production_tester/softap_password`
+(`%USERPROFILE%\.nbagri_production_tester\softap_password` on Windows),
+or set the `FG1_SOFTAP_PASSWORD` environment variable. Without it, the
+SoftAP step stops with a message saying what to set.
+
 ## Running it -- Web UI (recommended for the bench)
 
 ```bash

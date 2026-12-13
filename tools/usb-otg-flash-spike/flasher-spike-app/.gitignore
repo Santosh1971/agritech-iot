@@ -18,3 +18,6 @@ key.properties
 # Gradle wrapper distribution cache (fetched on first run, not the wrapper scripts themselves)
 .gradle/
 .kotlin/
+
+# Device credentials -- never commit (public repo)
+secrets.properties

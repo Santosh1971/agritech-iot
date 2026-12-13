@@ -42,7 +42,7 @@
 // Same broker FG1 already points at.
 #define MQTT_BROKER_HOST "mqtt.agrisenseandcontrol.in"
 #define MQTT_BROKER_PORT 1883
-// TODO: FG1 uses a per-PRODUCT credential (fg1-device / asacfg1), not
+// TODO: FG1 uses a per-PRODUCT credential (the shared fg1-device login, in FG1's gitignored Secrets.h), not
 // per-physical-device — mirroring that here rather than the stronger
 // per-device-ACL model docs/mqtt-topics.md describes, so this matches
 // what's actually deployed today. Confirm with whoever manages the

@@ -168,7 +168,7 @@ On boot (and after being idle with no DUT network in range), the jig:
    with firmware before building).
 2. Joins the strongest match using the SoftAP's current fixed password
    (`SOFTAP_PASSWORD` in [`Config.h`](../../firmware/include/Config.h) — **today this is
-   a single hardcoded value (`"water1234"`) shared by every unit**; see
+   a single hardcoded value (kept in the gitignored `Secrets.h`) shared by every unit**; see
    §9.1, this is exactly what the jig's auto-join depends on).
 3. Registers itself via mDNS as `fg1jig.local` so the phone app never
    needs a manually-typed IP.
@@ -294,7 +294,7 @@ package, rather than duplicating them.
 ### 9.1 `SOFTAP_PASSWORD` must stay fixed (or jig must learn the scheme)
 [`Config.h`](../../firmware/include/Config.h) already has:
 ```
-#define SOFTAP_PASSWORD  "water1234"  // TODO: derive per-device password for production
+#define SOFTAP_PASSWORD  "<in Secrets.h>"  // TODO: derive per-device password for production
 ```
 The jig's auto-join (§6.2) and the app's pre-filled WiFi prompt (§8.2
 step 3) both depend on this being **knowable in advance**, not derived

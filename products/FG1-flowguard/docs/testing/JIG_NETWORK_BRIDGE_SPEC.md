@@ -93,7 +93,7 @@ never touched WiFi at all.
 
 | # | Step | Talks to |
 |---|---|---|
-| 4 | `JOIN_AP:<device_id>:water1234` -- jig joins the DUT's own SoftAP. **No operator action** -- this used to be the first manual WiFi prompt; now the jig does it. | Jig (USB) |
+| 4 | `JOIN_AP:<device_id>:<SOFTAP_PASSWORD>` -- jig joins the DUT's own SoftAP. **No operator action** -- this used to be the first manual WiFi prompt; now the jig does it. | Jig (USB) |
 | 5–9 | `HTTP_CMD` for factory_reset, calibrate, relay_test (+ jig's own `RELAY?` sense, unchanged), flow_sensor (+ jig's own `PULSE:<n>`, unchanged), rtc_sync | Jig (USB) → DUT (jig's own WiFi) |
 | 10 | `HTTP_CMD:{"cmd":"wifi_config",...}` with the office WiFi's SSID/pass | Jig (USB) → DUT |
 | 11 | `LEAVE_WIFI` then `JOIN_AP:<office_ssid>:<office_pass>` -- jig switches itself onto the office network, mirroring what the DUT is doing on its own STA radio | Jig (USB) |
@@ -101,7 +101,7 @@ never touched WiFi at all.
 | 13 | WiFi+MQTT evidence: **unchanged** -- still the phone's own live USB-serial capture of the DUT's boot/log output (`captureLiveDutSerial`), since that's independent of any WiFi state on either the phone or the jig. `MQTT_STATUS?` polled through the jig as corroboration, replacing the old cellular-bound `MqttChecker`. | Phone (USB, DUT) + Jig (USB, broker) |
 | 14–16 | `MQTT_CMD`/`MQTT_STATUS?` for relay_test_mqtt, flow_sensor_mqtt (+ jig's own `PULSE:<n>`), rtc_mqtt | Jig (USB) → broker |
 | 17 | Ship-clean reset: `MQTT_CMD:{"cmd":"factory_reset"}` retried, then `MQTT_CMD:{"cmd":"force_local_mode"}` retried with `MQTT_STATUS?` confirmation -- same reliability logic as today (§ note in v2.10's `MqttCommander.publishCommandWithRetry`), just issued through the jig instead of the phone's own Paho client | Jig (USB) → broker |
-| 18 | `LEAVE_WIFI` then `JOIN_AP:<device_id>:water1234` again -- jig rejoins the DUT's now-blank SoftAP. **No operator action** -- this was the second/last manual WiFi prompt; gone too. | Jig (USB) |
+| 18 | `LEAVE_WIFI` then `JOIN_AP:<device_id>:<SOFTAP_PASSWORD>` again -- jig rejoins the DUT's now-blank SoftAP. **No operator action** -- this was the second/last manual WiFi prompt; gone too. | Jig (USB) |
 | 19 | `HTTP_CMD:{"cmd":"device_info"}` to confirm no WiFi configured, **plus** the phone's own USB-serial capture of the DUT's reboot (unchanged -- still the stronger `wifi_ssid NOT_FOUND` evidence from v2.10) | Jig (USB) → DUT; Phone (USB, DUT) |
 
 Net result: **zero manual WiFi actions anywhere in the per-unit flow.** The
@@ -115,11 +115,11 @@ used DUT-side and phone-side -- not sent over serial, since these don't
 change per-unit:
 
 ```cpp
-const char* SOFTAP_PASSWORD = "water1234";     // must match firmware/include/Config.h
+const char* SOFTAP_PASSWORD = "<SOFTAP_PASSWORD>";     // from firmware/include/Secrets.h (gitignored)
 const char* MQTT_BROKER_URI = "mqtt.agrisenseandcontrol.in";
 const uint16_t MQTT_PORT    = 1883;
-const char* MQTT_USER       = "fg1-device";     // must match Config.h / MqttCommander.kt
-const char* MQTT_PASS       = "asacfg1";
+const char* MQTT_USER       = MQTT_USER_FROM_SECRETS_H;     // must match Config.h / MqttCommander.kt
+const char* MQTT_PASS       = MQTT_PASS_FROM_SECRETS_H;
 ```
 
 Same caveat already flagged in `PRODUCTION_TOOL_SPEC.md` §9.1 and

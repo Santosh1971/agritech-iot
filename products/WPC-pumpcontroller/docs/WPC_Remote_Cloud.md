@@ -97,7 +97,7 @@ The shared credential and topic names are compiled into the Master firmware **an
 
 ## Broker credential
 
-The Master, the app and the test script use **FG1's existing credential** (`fg1-device` / `asacfg1`, defined in `Cloud.h` and `backend.dart`). It was checked against the live broker: it connects, may subscribe to `agrisense/WPC/#`, and a publish-and-receive round trip on a probe topic under `agrisense/WPC/` worked, so **no broker changes are needed**. A dedicated `wpc-device` user was tried first and does not exist there (the broker answered "not authorised").
+The Master, the app and the test script use **FG1's existing credential** (the shared `fg1-device` login, defined in `Cloud.h` and `backend.dart`). It was checked against the live broker: it connects, may subscribe to `agrisense/WPC/#`, and a publish-and-receive round trip on a probe topic under `agrisense/WPC/` worked, so **no broker changes are needed**. A dedicated `wpc-device` user was tried first and does not exist there (the broker answered "not authorised").
 
 Consequence to be aware of: because the broker lets this credential use every `agrisense/#` topic it was tested on, any FG1 credential holder can also read and command WPC topics, and vice versa. That is the deferred-security trade-off already accepted (see "Security" above).
 
