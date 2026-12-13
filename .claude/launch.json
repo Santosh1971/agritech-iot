@@ -52,7 +52,7 @@
         "http.server",
         "8093",
         "--directory",
-        "products/FG1-flowguard/polyhouse/app/build/web"
+        "products/FG1-flowguard/greenhouse-th/app/build/web"
       ],
       "port": 8093
     },
