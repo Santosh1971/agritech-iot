@@ -40,10 +40,16 @@ jobs:
         env:
           OTA_USERNAME: ${{ secrets.NB_FLASHER_OTA_USERNAME }}
           OTA_PASSWORD: ${{ secrets.NB_FLASHER_OTA_PASSWORD }}
+          OTA_USERNAME_OLD: ${{ secrets.NB_FLASHER_OTA_USERNAME_OLD }}
+          OTA_PASSWORD_OLD: ${{ secrets.NB_FLASHER_OTA_PASSWORD_OLD }}
         run: |
           # Without these GitHub secrets the APK still builds, but OTA uploads are rejected.
           if [ -n "$OTA_USERNAME" ]; then
             printf 'OTA_USERNAME=%s\nOTA_PASSWORD=%s\n' "$OTA_USERNAME" "$OTA_PASSWORD" > secrets.properties
+            # Old login, tried second, while field units still run older firmware.
+            if [ -n "$OTA_USERNAME_OLD" ]; then
+              printf 'OTA_USERNAME_OLD=%s\nOTA_PASSWORD_OLD=%s\n' "$OTA_USERNAME_OLD" "$OTA_PASSWORD_OLD" >> secrets.properties
+            fi
           else
             echo "::warning::NB_FLASHER_OTA_USERNAME/PASSWORD secrets not set: OTA uploads from this build will fail"
           fi

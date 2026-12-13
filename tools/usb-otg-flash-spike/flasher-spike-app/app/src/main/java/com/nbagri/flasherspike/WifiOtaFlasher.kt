@@ -48,11 +48,20 @@ class WifiOtaFlasher(private val context: Context) {
         )
 
         return try {
-            val startCode = httpGet(network, "http://$host/ota/start?mode=firmware")
+            // Units with new firmware take the new login; older units still take the
+            // old one, so try them in order and upload with whichever /ota/start accepts.
+            var startCode = -1
+            var auth = ""
+            for ((user, pass) in otaLogins()) {
+                auth = basicAuthHeader(user, pass)
+                startCode = httpGet(network, "http://$host/ota/start?mode=firmware", auth)
+                if (startCode != 401) break
+                onLog?.invoke("OTA login '$user' refused (401), trying the next one")
+            }
             if (startCode != 200) {
                 Result.Failure("/ota/start returned HTTP $startCode — is $host reachable and running the OTA portal?")
             } else {
-                uploadMultipart(network, "http://$host/ota/upload", firmware, onProgress, onLog)
+                uploadMultipart(network, "http://$host/ota/upload", firmware, auth, onProgress, onLog)
             }
         } catch (e: IOException) {
             Result.Failure("Network error: ${e.javaClass.simpleName}: ${e.message}")
@@ -80,11 +89,11 @@ class WifiOtaFlasher(private val context: Context) {
         return result
     }
 
-    private fun httpGet(network: Network, urlStr: String): Int {
+    private fun httpGet(network: Network, urlStr: String, auth: String): Int {
         val conn = network.openConnection(URL(urlStr)) as HttpURLConnection
         conn.connectTimeout = 5000
         conn.readTimeout = 5000
-        conn.setRequestProperty("Authorization", basicAuthHeader())
+        conn.setRequestProperty("Authorization", auth)
         return try {
             conn.responseCode
         } finally {
@@ -93,7 +102,7 @@ class WifiOtaFlasher(private val context: Context) {
     }
 
     private fun uploadMultipart(
-        network: Network, urlStr: String, firmware: ByteArray, onProgress: (Int) -> Unit, onLog: ((String) -> Unit)?
+        network: Network, urlStr: String, firmware: ByteArray, auth: String, onProgress: (Int) -> Unit, onLog: ((String) -> Unit)?
     ): Result {
         val boundary = "----flasherspike${System.currentTimeMillis()}"
         val head = (
@@ -107,7 +116,7 @@ class WifiOtaFlasher(private val context: Context) {
         conn.doOutput = true
         conn.requestMethod = "POST"
         conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
-        conn.setRequestProperty("Authorization", basicAuthHeader())
+        conn.setRequestProperty("Authorization", auth)
         conn.connectTimeout = 5000
         // Firmware-side stalls during a flash-erase pause have run past 30s in bench
         // testing (see LocalServer.cpp / platformio.ini's AsyncTCP/RX-timeout fixes) --
@@ -161,10 +170,16 @@ class WifiOtaFlasher(private val context: Context) {
         }
     }
 
-    private fun basicAuthHeader(): String {
-        val creds = Base64.encodeToString("$OTA_USERNAME:$OTA_PASSWORD".toByteArray(), Base64.NO_WRAP)
+    private fun basicAuthHeader(user: String, pass: String): String {
+        val creds = Base64.encodeToString("$user:$pass".toByteArray(), Base64.NO_WRAP)
         return "Basic $creds"
     }
+
+    /** New login first, then the old one while field units still run older firmware. */
+    private fun otaLogins(): List<Pair<String, String>> =
+        listOf(OTA_USERNAME to OTA_PASSWORD, OTA_USERNAME_OLD to OTA_PASSWORD_OLD)
+            .filter { it.first.isNotEmpty() }
+            .distinct()
 
     companion object {
         private const val CHUNK_SIZE = 1024
@@ -173,5 +188,8 @@ class WifiOtaFlasher(private val context: Context) {
         // the values come from secrets.properties via BuildConfig.
         private val OTA_USERNAME = BuildConfig.OTA_USERNAME
         private val OTA_PASSWORD = BuildConfig.OTA_PASSWORD
+        // Optional: the login older field units still use (empty once all are updated).
+        private val OTA_USERNAME_OLD = BuildConfig.OTA_USERNAME_OLD
+        private val OTA_PASSWORD_OLD = BuildConfig.OTA_PASSWORD_OLD
     }
 }

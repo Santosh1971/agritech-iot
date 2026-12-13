@@ -22,9 +22,9 @@ val secretsPropertiesFile = rootProject.file("secrets.properties")
 if (secretsPropertiesFile.exists()) {
     secretsProperties.load(FileInputStream(secretsPropertiesFile))
 }
-fun secret(name: String): String {
+fun secret(name: String, optional: Boolean = false): String {
     val value = secretsProperties.getProperty(name)
-        ?: "".also { logger.warn("secrets.properties has no $name: OTA uploads from this build will be rejected") }
+        ?: "".also { if (!optional) logger.warn("secrets.properties has no $name: OTA uploads from this build will be rejected") }
     return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 }
 
@@ -52,6 +52,8 @@ android {
         versionName = (project.findProperty("appVersionName") as String?) ?: "1.0.0"
         buildConfigField("String", "OTA_USERNAME", secret("OTA_USERNAME"))
         buildConfigField("String", "OTA_PASSWORD", secret("OTA_PASSWORD"))
+        buildConfigField("String", "OTA_USERNAME_OLD", secret("OTA_USERNAME_OLD", optional = true))
+        buildConfigField("String", "OTA_PASSWORD_OLD", secret("OTA_PASSWORD_OLD", optional = true))
 
         externalNativeBuild {
             cmake {
