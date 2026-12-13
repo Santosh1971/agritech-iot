@@ -3,3 +3,6 @@
 .vscode/c_cpp_properties.json
 .vscode/launch.json
 .vscode/ipch
+
+# Device credentials -- written by CI, never commit (public repo)
+src/Secrets.h

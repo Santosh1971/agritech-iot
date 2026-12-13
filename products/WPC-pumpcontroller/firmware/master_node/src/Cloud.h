@@ -26,8 +26,9 @@
 // Same per-product credential FG1 uses: the broker already accepts it for agrisense/WPC/...
 // (verified: connect, subscribe and a publish round trip). A dedicated wpc-device user was
 // tried first and does not exist on the broker.
-#define CLOUD_MQTT_USER   "fg1-device"
-#define CLOUD_MQTT_PASS   "asacfg1"
+// CLOUD_MQTT_USER / CLOUD_MQTT_PASS live in the gitignored src/Secrets.h (this repo is
+// public); CI writes it from the WPC_MQTT_USER / WPC_MQTT_PASS repo secrets.
+#include "Secrets.h"
 
 #define CLOUD_STATUS_MIN_INTERVAL_MS 1000UL    // never publish faster than this
 #define CLOUD_STATUS_MAX_INTERVAL_MS 10000UL   // republish at least this often

@@ -53,6 +53,22 @@ jobs:
             echo "value=dev-$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Write src/Secrets.h (master only)
+        if: matrix.variant == 'master_node'
+        working-directory: ${{ matrix.dir }}
+        env:
+          CLOUD_MQTT_USER: ${{ secrets.WPC_MQTT_USER }}
+          CLOUD_MQTT_PASS: ${{ secrets.WPC_MQTT_PASS }}
+        run: |
+          for k in CLOUD_MQTT_USER CLOUD_MQTT_PASS; do
+            if [ -z "${!k}" ]; then echo "::error::Secret WPC_${k#CLOUD_} is not set"; exit 1; fi
+          done
+          {
+            echo "#pragma once"
+            echo "// Written by CI from repo secrets."
+            for k in CLOUD_MQTT_USER CLOUD_MQTT_PASS; do printf '#define %-17s "%s"\n' "$k" "${!k}"; done
+          } > src/Secrets.h
+
       - name: Build (${{ matrix.variant }})
         working-directory: ${{ matrix.dir }}
         env:

@@ -43,3 +43,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Broker login for --dart-define-from-file -- never commit (public repo)
+secrets.json

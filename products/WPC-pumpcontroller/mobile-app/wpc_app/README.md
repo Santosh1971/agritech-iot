@@ -1,6 +1,19 @@
 # wpc_app
 
-A new Flutter project.
+WPC pump controller app (NB Agri).
+
+## Building
+
+Remote (cloud) mode logs in to the MQTT broker with a login that is compiled in,
+not kept in this public repo. Copy `secrets.example.json` to `secrets.json`
+(gitignored), fill it in, and pass it to every run and build:
+
+```bash
+flutter run --dart-define-from-file=secrets.json
+flutter build apk --release --dart-define-from-file=secrets.json
+```
+
+CI writes `secrets.json` from the `WPC_MQTT_USER` / `WPC_MQTT_PASS` repo secrets.
 
 ## Getting Started
 

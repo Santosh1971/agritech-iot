@@ -57,10 +57,20 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Write secrets.json
+        env:
+          WPC_MQTT_USER: ${{ secrets.WPC_MQTT_USER }}
+          WPC_MQTT_PASS: ${{ secrets.WPC_MQTT_PASS }}
+        run: |
+          for k in WPC_MQTT_USER WPC_MQTT_PASS; do
+            if [ -z "${!k}" ]; then echo "::error::Secret $k is not set: the app could not log in to the broker"; exit 1; fi
+          done
+          python3 -c 'import json,os; json.dump({k: os.environ[k] for k in ("WPC_MQTT_USER","WPC_MQTT_PASS")}, open("secrets.json","w"))'
+
       - name: Build release APK
       # ARM only (every real phone): a 3-ABI fat APK can exceed the server's
       # 40MB upload cap (next.config.ts middlewareClientMaxBodySize) -> HTTP 500.
-        run: flutter build apk --release --target-platform android-arm,android-arm64 --build-name="${{ steps.version.outputs.value }}"
+        run: flutter build apk --release --target-platform android-arm,android-arm64 --build-name="${{ steps.version.outputs.value }}" --dart-define-from-file=secrets.json
 
       - name: Upload to NB Agri Flasher
         env:

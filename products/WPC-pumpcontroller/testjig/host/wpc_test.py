@@ -552,8 +552,9 @@ def main():
     ap.add_argument("--office-ssid", help="(master) office WiFi for the cloud round-trip check")
     ap.add_argument("--office-pass", default="")
     ap.add_argument("--mqtt-host", default="mqtt.agrisenseandcontrol.in")
-    ap.add_argument("--mqtt-user", default="fg1-device")
-    ap.add_argument("--mqtt-pass", default="asacfg1")
+    # Broker login: never in this public repo. Pass it, or set WPC_MQTT_USER / WPC_MQTT_PASS.
+    ap.add_argument("--mqtt-user", default=os.environ.get("WPC_MQTT_USER", ""))
+    ap.add_argument("--mqtt-pass", default=os.environ.get("WPC_MQTT_PASS", ""))
     # fixture-dependent limits
     ap.add_argument("--min-rssi", type=float, default=-90.0, help="antenna test: minimum average RSSI (dBm) seen at the jig")
     ap.add_argument("--rssi-samples", type=int, default=5, help="antenna test: number of packets averaged")

@@ -34,8 +34,10 @@ class Backend extends ChangeNotifier {
   // agrisense/WPC/...); hardening (per-user credentials / TLS) is a later step.
   static const String _broker = 'mqtt.agrisenseandcontrol.in';
   static const int _port = 1883;
-  static const String _user = 'fg1-device';
-  static const String _pass = 'asacfg1';
+  // Broker login is compiled in, never kept in this public repo:
+  //   flutter build apk --dart-define-from-file=secrets.json   (gitignored)
+  static const String _user = String.fromEnvironment('WPC_MQTT_USER');
+  static const String _pass = String.fromEnvironment('WPC_MQTT_PASS');
 
   static const _kMode = 'link_mode';
   static const _kMasters = 'masters';
