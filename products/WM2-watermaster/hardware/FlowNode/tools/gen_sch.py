@@ -1,7 +1,7 @@
-"""Generate the WM2 FlowNode schematic, project library and netlist.json.
+"""Generate the WM2 FlowNode schematic (wired style), project library and netlist.json.
 
-Every pin connects by a net label (or power symbol) placed on its endpoint, so the
-schematic carries no hand-drawn wires. Run with system python3.
+Parts, wires, labels and rail symbols come from design.py; the script checks that every pin
+lands on its intended net before it writes anything. Run with system python3.
 """
 import copy, json, os, re, uuid
 import sexpr
@@ -105,9 +105,35 @@ def resolve(pins, key):
     return hits
 
 # ---- schematic items ------------------------------------------------------------
+# Wired drawing: symbols (with rotation / mirror), wires split at every connection point,
+# junction dots where 3+ items meet, rail power symbols, local labels only where design.py asks.
 ROOT = uid()
 items, lib_syms, pwr_n = [], {}, [0]
 font = [Sym("effects"), [Sym("font"), [Sym("size"), 1.27, 1.27]]]
+RAILS = ("VBAT", "VSOL", "V5_SENS")
+
+def rail_symbol(net):
+    """A rail power symbol shaped like power:+3V3, named after the net (FN library)."""
+    s = copy.deepcopy(flat_symbol("power", "+3V3"))
+    s[1] = net
+    for sub in find(s, "symbol"):
+        sub[1] = net + sub[1][len("+3V3"):]
+    for pr in find(s, "property"):
+        if pr[1] == "Value":
+            pr[2] = net
+        if pr[1] == "Description":
+            pr[2] = "Power symbol creates a global label with name \"%s\"" % net
+    for sub in find(s, "symbol"):
+        for p in find(sub, "pin"):
+            first(p, "name")[1] = net
+    return s
+
+RAIL_SYMS = {n: rail_symbol(n) for n in RAILS}
+
+def power_sym(net):
+    if net in RAIL_SYMS:
+        return "FN:" + net, RAIL_SYMS[net]
+    return "power:" + net, flat_symbol("power", net)
 
 def prop(name, val, x, y, hide=False, justify=None, ang=0):
     eff = copy.deepcopy(font)
@@ -117,15 +143,20 @@ def prop(name, val, x, y, hide=False, justify=None, ang=0):
         eff.append([Sym("hide"), Sym("yes")])
     return [Sym("property"), name, val, [Sym("at"), x, y, ang], eff]
 
-def place_symbol(lib_id, sym, ref, value, fp, x, y, rot=0, in_bom=True, desc_xy=None):
+FIELD_ANGLE = {90: 90, 270: 90}   # keeps reference/value text horizontal on rotated parts
+
+def place_symbol(lib_id, sym, ref, value, fp, x, y, rot=0, mirror=None, in_bom=True, desc_xy=None, desc_hide=False):
     lib_syms.setdefault(lib_id, sym)
-    s = [Sym("symbol"), [Sym("lib_id"), lib_id], [Sym("at"), x, y, rot], [Sym("unit"), 1],
-         [Sym("exclude_from_sim"), Sym("no")], [Sym("in_bom"), Sym("yes" if in_bom else "no")],
-         [Sym("on_board"), Sym("yes")], [Sym("dnp"), Sym("no")], [Sym("uuid"), uid()]]
+    s = [Sym("symbol"), [Sym("lib_id"), lib_id], [Sym("at"), x, y, rot]]
+    if mirror:
+        s.append([Sym("mirror"), Sym(mirror)])
+    s += [[Sym("unit"), 1], [Sym("exclude_from_sim"), Sym("no")], [Sym("in_bom"), Sym("yes" if in_bom else "no")],
+          [Sym("on_board"), Sym("yes")], [Sym("dnp"), Sym("no")], [Sym("uuid"), uid()]]
     power = ref.startswith("#")
     rx, ry = desc_xy or (x + 3.81, y - 1.27)
-    s.append(prop("Reference", ref, rx, ry, hide=power, justify="left"))
-    s.append(prop("Value", value, rx, ry + 2.54, hide=False, justify="left"))
+    fa = FIELD_ANGLE.get(rot % 360, 0) if not power else 0
+    s.append(prop("Reference", ref, rx, ry, hide=power or desc_hide, justify="left", ang=fa))
+    s.append(prop("Value", value, rx, ry + 2.54, hide=desc_hide or value == "GND", justify="left", ang=fa))
     s.append(prop("Footprint", fp, x, y, hide=True))
     s.append(prop("Datasheet", "", x, y, hide=True))
     for num in sorted({p[0] for p in sym_pins(sym)}):
@@ -133,90 +164,238 @@ def place_symbol(lib_id, sym, ref, value, fp, x, y, rot=0, in_bom=True, desc_xy=
     s.append([Sym("instances"), [Sym("project"), D.PROJECT,
              [Sym("path"), "/" + ROOT, [Sym("reference"), ref], [Sym("unit"), 1]]]])
     items.append(s)
-    return s[8][1]
+    return [e for e in s if isinstance(e, list) and e and e[0] == Sym("uuid")][0][1]
 
-def pin_end(x, y, p):
-    return round(x + p[2], 2), round(y - p[3], 2)
+def r2(v):
+    return round(v + 0.0, 2)
 
-# label direction: lib angle 0 -> connection on the left, so the label points left (180)
-LABEL_DIR = {0: 180, 180: 0, 270: 90, 90: 270}
-POWER_ROT = {"GND": {90: 0, 270: 180, 0: 270, 180: 90}, "+3V3": {270: 0, 90: 180, 0: 90, 180: 270}}
+def xform(px, py, rot, mirror):
+    """Library point (y up) -> offset on the sheet (y down), for rotation CCW and mirror x|y."""
+    if mirror == "y":
+        px = -px
+    elif mirror == "x":
+        py = -py
+    c, s = {0: (1, 0), 90: (0, 1), 180: (-1, 0), 270: (0, -1)}[rot % 360]
+    rx, ry = px * c - py * s, px * s + py * c
+    return rx, -ry
 
-def label(net, x, y, ang):
-    just = "left bottom" if ang in (0, 90) else "right bottom"
+def pin_angle(ang, rot, mirror):
+    if mirror == "y":
+        ang = (180 - ang) % 360
+    elif mirror == "x":
+        ang = (-ang) % 360
+    return (ang + rot) % 360
+
+def pin_tip(part, pin):
+    dx, dy = xform(pin[2], pin[3], part["rot"], part.get("mirror"))
+    return r2(part["xy"][0] + dx), r2(part["xy"][1] + dy)
+
+LABEL_JUST = {0: "left bottom", 180: "right bottom", 90: "left bottom", 270: "right bottom"}
+POWER_ROT = {"GND": {90: 0, 270: 180, 0: 270, 180: 90}, "RAIL": {270: 0, 90: 180, 0: 90, 180: 270}}
+
+def add_label(net, x, y, ang):
     eff = copy.deepcopy(font)
-    eff.append([Sym("justify")] + [Sym(j) for j in just.split()])
+    eff.append([Sym("justify")] + [Sym(j) for j in LABEL_JUST[ang].split()])
     items.append([Sym("label"), net, [Sym("at"), x, y, ang], [Sym("fields_autoplaced"), Sym("yes")], eff, [Sym("uuid"), uid()]])
 
-def power(net, x, y, rot):
+def add_power(net, x, y, rot):
     pwr_n[0] += 1
-    lib_id = "power:" + net
-    place_symbol(lib_id, flat_symbol("power", net), "#PWR%02d" % pwr_n[0], net, "", x, y, rot, in_bom=False,
+    lib_id, sym = power_sym(net)
+    place_symbol(lib_id, sym, "#PWR%02d" % pwr_n[0], net, "", x, y, rot, in_bom=False,
                  desc_xy=(x, y + (5.08 if net == "GND" and rot == 0 else -5.08)))
 
 def no_connect(x, y):
     items.append([Sym("no_connect"), [Sym("at"), x, y], [Sym("uuid"), uid()]])
 
-# reference/value text offsets for the large symbols (relative to the symbol origin)
-DESC = {"U1": (-30.48, -30.48), "D1": (-2.54, 3.81), "D2": (2.54, 3.81), "D4": (-2.54, 3.81), "SW1": (-2.54, 3.81), "SW2": (-2.54, 3.81), "D3": (-2.54, 3.81), "L1": (2.54, 0),
-        "U2": (-7.62, -15.24), "U3": (-7.62, -10.16), "U4": (-7.62, -12.7)}
+def add_wire(a, b):
+    items.append([Sym("wire"), [Sym("pts"), [Sym("xy"), a[0], a[1]], [Sym("xy"), b[0], b[1]]],
+                  [Sym("stroke"), [Sym("width"), 0], [Sym("type"), Sym("default")]], [Sym("uuid"), uid()]])
 
+def add_junction(x, y):
+    items.append([Sym("junction"), [Sym("at"), x, y], [Sym("diameter"), 0], [Sym("color"), 0, 0, 0, 0], [Sym("uuid"), uid()]])
+
+def text(t, x, y, size=1.27, bold=False):
+    f = [Sym("font"), [Sym("size"), size, size]] + ([[Sym("bold"), Sym("yes")]] if bold else [])
+    items.append([Sym("text"), t, [Sym("exclude_from_sim"), Sym("no")], [Sym("at"), x, y, 0],
+                  [Sym("effects"), f, [Sym("justify"), Sym("left"), Sym("bottom")]], [Sym("uuid"), uid()]])
+
+# reference/value text offsets for the large symbols (relative to the symbol origin)
+DESC = {"U1": (16.51, 25.4), "U2": (-7.62, -15.24), "U3": (-7.62, -10.16), 
+        "Q1": (-7.62, -8.89), "Q2": (5.08, 1.27), "Q3": (5.08, -1.27), "J4": (2.54, -11.43),
+        "J1": (-3.81, -6.35), "J2": (-2.54, -7.62), "J3": (-3.81, 6.35), "D1": (3.81, -5.08), "D4": (5.08, -5.08),
+        "L1": (-3.81, -7.62), "D2": (-10.16, 2.54), "U4": (-7.62, 12.7), "SW1": (2.54, 1.27), "SW2": (-8.89, 2.54), "D3": (7.62, 0)}
+for _n in (5, 6, 7):
+    DESC["J%d" % _n] = (-3.81, -6.35)
+    DESC["R%d" % (21 + 3 * (_n - 4))] = (3.81, 3.81)
+    DESC["D%d" % _n] = (-10.16, 2.54)
+
+# ---- 1. place parts, collect pin tips --------------------------------------------
+parts = {p["ref"]: p for p in D.P}
+tips = {}          # (x, y) -> list of (ref, pin_number, intended_net or None)
+pin_xy = {}        # (ref, key) -> (x, y)
 netlist = []
 for p in D.P:
     sym = get_symbol(p)
-    lib_id = p["lib"]
     x, y = p["xy"]
     pins = sym_pins(sym)
     desc = (x + DESC[p["ref"]][0], y + DESC[p["ref"]][1]) if p["ref"] in DESC else None
-    in_bom = not p["ref"].startswith("TP")
-    suuid = place_symbol(lib_id, sym, p["ref"], p["value"], p["fp"], x, y, desc_xy=desc, in_bom=in_bom)
-    padnets, done_pts = {}, set()
+    suuid = place_symbol(p["lib"], sym, p["ref"], p["value"], p["fp"], x, y, p["rot"], p.get("mirror"), desc_xy=desc)
+    padnets, nc = {}, {}
     for key, net in p["pins"].items():
         for pin in resolve(pins, key):
             padnets[pin[0]] = D.netname(net)
-            pt = pin_end(x, y, pin)
-            if pt in done_pts:
-                continue
-            done_pts.add(pt)
-            if net in D.POWER_NETS:
-                power(net, pt[0], pt[1], POWER_ROT[net][pin[4]])
-            else:
-                label(net, pt[0], pt[1], LABEL_DIR[pin[4]])
-    nc = {}
     for pin in pins:
-        pt = pin_end(x, y, pin)
-        if pin[0] not in padnets and pt not in done_pts and not pin[5]:
-            no_connect(*pt)
-            done_pts.add(pt)
-            # KiCad's own name for a no-connect pin's net, so schematic parity matches
+        t = pin_tip(p, pin)
+        pin_xy[(p["ref"], pin[0])] = t
+        pin_xy[(p["ref"], pin[1])] = t
+        for alias in pin[1].split("/"):
+            pin_xy[(p["ref"], alias)] = t
+        net = padnets.get(pin[0])
+        tips.setdefault(t, []).append((p["ref"], pin[0], net, pin_angle(pin[4], p["rot"], p.get("mirror")), pin[5]))
+        if net is None and not pin[5]:
             nc[pin[0]] = "unconnected-(%s-%s-Pad%s)" % (p["ref"], pin[1].replace("/", "{slash}"), pin[0])
-    netlist.append(dict(ref=p["ref"], fp=p["fp"], value=p["value"], uuid=suuid, pads=padnets, nc=nc,
-                        in_bom=in_bom))
+    netlist.append(dict(ref=p["ref"], fp=p["fp"], value=p["value"], uuid=suuid, pads=padnets, nc=nc, in_bom=True))
+
+def pt(spec):
+    if isinstance(spec, str):
+        ref, key = spec.split(".", 1)
+        if (ref, key) not in pin_xy:
+            raise KeyError("no pin %s" % spec)
+        return pin_xy[(ref, key)]
+    return r2(spec[0]), r2(spec[1])
+
+# ---- 2. wires: resolve, split at every connection point ----------------------------
+segs = []
+for w in D.WIRES:
+    ps = [pt(s) for s in w]
+    for a, b in zip(ps, ps[1:]):
+        if a == b:
+            raise ValueError("zero-length wire at %s in %s" % (a, w))
+        if a[0] != b[0] and a[1] != b[1]:
+            raise ValueError("diagonal wire %s -> %s in %s" % (a, b, w))
+        segs.append((a, b))
+lab_pts = [(net, pt(s), ang) for net, s, ang in D.LABELS]
+pwr_pts = [(net, pt(s)) for net, s in D.PWR]
+cpoints = set(tips) | {p for _, p, _ in lab_pts} | {p for _, p in pwr_pts}
+cpoints |= {pt(p) for net, p in D.PWR_FLAGS if net == "WIRE"}
+for a, b in segs:
+    cpoints.add(a); cpoints.add(b)
+
+def on_interior(p, a, b):
+    if a[0] == b[0] == p[0]:
+        return min(a[1], b[1]) < p[1] < max(a[1], b[1])
+    if a[1] == b[1] == p[1]:
+        return min(a[0], b[0]) < p[0] < max(a[0], b[0])
+    return False
+
+changed = True
+while changed:
+    changed = False
+    out = []
+    for a, b in segs:
+        cut = next((p for p in cpoints if on_interior(p, a, b)), None)
+        if cut:
+            out += [(a, cut), (cut, b)]; changed = True
+        else:
+            out.append((a, b))
+    segs = out
+# overlapping collinear segments would merge nets silently: refuse them
+seen = set()
+for a, b in segs:
+    k = tuple(sorted((a, b)))
+    if k in seen:
+        raise ValueError("duplicate wire %s" % (k,))
+    seen.add(k)
+
+# ---- 3. connectivity: union-find over points ----------------------------------------
+parent = {}
+def find_(p):
+    parent.setdefault(p, p)
+    while parent[p] != p:
+        parent[p] = parent[parent[p]]; p = parent[p]
+    return p
+def union(a, b):
+    parent[find_(a)] = find_(b)
+for a, b in segs:
+    union(a, b)
+group_nets = {}
+def claim(p, net, why):
+    g = find_(p)
+    group_nets.setdefault(g, set()).add((net, why))
+for t, lst in tips.items():
+    for ref, num, net, ang, hid in lst:
+        if net:
+            claim(t, net, "%s.%s" % (ref, num))
+for net, p, _ in lab_pts:
+    claim(p, D.netname(net), "label")
+for net, p in pwr_pts:
+    claim(p, D.netname(net), "power")
+errors = []
+for g, claims in group_nets.items():
+    nets = {n for n, _ in claims}
+    if len(nets) > 1:
+        errors.append("SHORT %s: %s" % (sorted(nets), sorted(w for _, w in claims)))
+wired = {find_(a) for a, b in segs} | {find_(b) for a, b in segs}
+
+# ---- 4. power symbols: explicit ones, plus one at every unwired power pin -------------
+for net, p in pwr_pts:
+    add_power(net, p[0], p[1], 0 if net == "GND" else 0)
+for t, lst in tips.items():
+    nets = {n for _, _, n, _, _ in lst if n}
+    if not nets:
+        continue
+    net = nets.pop()
+    plain = net.lstrip("/")
+    touched = find_(t) in wired or any(p == t for _, p in pwr_pts) or len(lst) > 1
+    if plain in D.POWER_NETS and not (find_(t) in wired or any(p == t for _, p in pwr_pts)):
+        if any(n2 == plain and p == t for n2, p in pwr_pts):
+            continue
+        ang = lst[0][3]
+        add_power(plain, t[0], t[1], POWER_ROT["GND" if plain == "GND" else "RAIL"][ang])
+    elif plain not in D.POWER_NETS and not touched:
+        if not any(p == t for _, p, _ in lab_pts):
+            errors.append("UNWIRED signal pin %s at %s (net %s)" % ([(r, n) for r, n, _, _, _ in lst], t, plain))
+
+# every wired group that holds a rail pin must also carry a power symbol for that rail
+for g, claims in group_nets.items():
+    rails = {n for n, w in claims if n in D.POWER_NETS}
+    if rails and g in wired and not any(w == "power" for _, w in claims):
+        errors.append("wired %s group without a power symbol: %s" % (rails, sorted(w for _, w in claims)))
+
+# ---- 5. emit wires, junctions, labels, no-connects -----------------------------------
+for a, b in segs:
+    add_wire(a, b)
+deg = {}
+for a, b in segs:
+    deg[a] = deg.get(a, 0) + 1; deg[b] = deg.get(b, 0) + 1
+for p, d in deg.items():
+    n = d + len([1 for x in tips.get(p, []) if not x[4]])
+    if n >= 3:
+        add_junction(p[0], p[1])
+for net, p, ang in lab_pts:
+    add_label(net, p[0], p[1], ang)
+for t, lst in tips.items():
+    if all(n is None for _, _, n, _, hid in lst) and not any(hid for *_, hid in lst):
+        no_connect(t[0], t[1])
 
 for net, (x, y) in D.PWR_FLAGS:
     pwr_n[0] += 1
     place_symbol("power:PWR_FLAG", flat_symbol("power", "PWR_FLAG"), "#FLG%02d" % pwr_n[0], "PWR_FLAG", "", x, y,
-                 in_bom=False, desc_xy=(x, y - 3.81))
+                 in_bom=False, desc_xy=(x, y - 3.81), desc_hide=True)
     if net in D.POWER_NETS:
-        power(net, x, y, 0 if net == "GND" else 180)   # flag sits above the point; the power symbol hangs below
-    else:
-        label(net, x, y, 270)
+        add_power(net, x, y, 0 if net == "GND" else 180)
+    elif net != "WIRE":
+        add_label(net, x, y, 270)
 
-def text(t, x, y, size=1.27):
-    items.append([Sym("text"), t, [Sym("exclude_from_sim"), Sym("no")], [Sym("at"), x, y, 0],
-                  [Sym("effects"), [Sym("font"), [Sym("size"), size, size]], [Sym("justify"), Sym("left"), Sym("bottom")]],
-                  [Sym("uuid"), uid()]])
+for x, y, lines in D.NOTES:
+    text(lines[0], x, y, 1.524, bold=True)
+    for i, line in enumerate(lines[1:]):
+        text(line, x, y + 3.81 * (i + 1))
 
-text("Solar: 5 V panel only (Voc <= 6.2 V, CN3058E VIN max 6 V). D1 SS14 blocks reverse/night drain, D2 SMAJ5.0A clamps surges.", 25.4, 33.02)
-text("Charger: ICH = 1218 V / R3 = 0.31 A (panel limits to ~0.2 A). R4 + NTC on the cell: charging only ~10..46 C (verify TEMP window in CN3058E datasheet).", 25.4, 36.83)
-text("Battery: LiFePO4 32700 6 Ah (2.5-3.6 V) in a wired holder. Q1 = reverse protection. U3 RT9080-33 keeps 3.6 V charge off the C3.", 228.6, 40.64)
-text("VBAT_ADC IO0 (2.2M/2.2M, 0.7 uA). VSOL_ADC IO1 (1M/470k, panel-powered only).", 228.6, 44.45)
-text("ESP32-C3-WROOM-02. Straps: IO2 + IO8 pulled up (spare), IO9 = BOOT. USB-Serial/JTAG on IO18/IO19 = flash + log; UART0 on IO20/IO21.", 25.4, 121.92)
-text("IO3 = REED setup magnet (deep-sleep wake). IO10 = LED. IO7 = SENS_EN. IO4/5/6 = FLOW1/2/3 pulses.", 25.4, 125.73)
-text("Sensor power: IO7 high -> Q3 on -> Q2 on -> MT3608 5 V to all three sensors. R20 holds it off at boot and in deep sleep.", 25.4, 193.04)
-text("Q2 must cut the boost INPUT: a disabled non-synchronous boost still passes VIN through L1 + D4.", 25.4, 196.85)
-text("Flow inputs: YF Hall 3-wire (+5V, SIG, GND). 4.7k pull-up to V5_SENS, PESD5V0 ESD, 10k/22k divider -> ~3.0 V high at the C3.", 254.0, 193.04)
-text("Firmware samples: 300 ms every 60 s idle, 1 s in 10 s while flowing (see FlowNode spec).", 254.0, 196.85)
+if errors:
+    print("\n".join(errors))
+    raise SystemExit("design check failed: %d problem(s)" % len(errors))
+print("design check: every pin is on its intended net, no shorts")
 
 # ---- write files -------------------------------------------------------------------
 lib_block = [Sym("lib_symbols")]
@@ -227,15 +406,15 @@ for lib_id, sym in lib_syms.items():
 
 sch = [Sym("kicad_sch"), [Sym("version"), 20250114], [Sym("generator"), "eeschema"], [Sym("generator_version"), "9.0"],
        [Sym("uuid"), ROOT], [Sym("paper"), "A3"],
-       [Sym("title_block"), [Sym("title"), "WM2 FlowNode v0.1 - solar WiFi 3-channel flow transmitter"],
-        [Sym("date"), "2026-12-13"], [Sym("rev"), "0.1"], [Sym("company"), "Agri Sensors and Controls"],
+       [Sym("title_block"), [Sym("title"), "WM2 FlowNode v0.2 - solar WiFi 3-channel flow transmitter"],
+        [Sym("date"), "2026-12-13"], [Sym("rev"), "0.2"], [Sym("company"), "Agri Sensors and Controls"],
         [Sym("comment"), 1, "Generated by tools/gen_sch.py - edit design.py and regenerate, or take over by hand"]],
        lib_block] + items + [[Sym("sheet_instances"), [Sym("path"), "/", [Sym("page"), "1"]]],
                              [Sym("embedded_fonts"), Sym("no")]]
 open(os.path.join(PRJ, D.PROJECT + ".kicad_sch"), "w").write(dump(sch) + "\n")
 
 lib = [Sym("kicad_symbol_lib"), [Sym("version"), 20241209], [Sym("generator"), "kicad_symbol_editor"],
-       [Sym("generator_version"), "9.0"], CN3058E]
+       [Sym("generator_version"), "9.0"], CN3058E] + [copy.deepcopy(s) for s in RAIL_SYMS.values()]
 open(os.path.join(PRJ, "FN.kicad_sym"), "w").write(dump(lib) + "\n")
 open(os.path.join(PRJ, "sym-lib-table"), "w").write(
     '(sym_lib_table\n\t(version 7)\n\t(lib (name "FN")(type "KiCad")(uri "${KIPRJMOD}/FN.kicad_sym")(options "")(descr "WM2 FlowNode parts"))\n)\n')

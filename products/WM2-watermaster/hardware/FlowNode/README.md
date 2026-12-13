@@ -1,4 +1,4 @@
-# WM2 FlowNode v0.1: solar WiFi 3-channel flow transmitter
+# WM2 FlowNode v0.2: solar WiFi 3-channel flow transmitter
 
 This board measures up to three drip-line flow sensors far from the WM2 WaterMaster and reports over the farm WiFi, so no cable needs to be buried. It runs from a small solar panel and a LiFePO4 cell, and powers the flow sensors only while it samples them.
 
@@ -13,8 +13,10 @@ The charger, LDO and battery circuit is the same as TH2-FieldNode.
 
 | Item | State |
 |---|---|
-| Schematic | **v0.1 (2026-12-13)**, 67 parts. ERC reports 0 violations, and every net was checked in the exported netlist. |
-| PCB | Not started. Target outline is 100 × 60 mm, with mounting holes on the box's floor bosses once they are measured. |
+| Specification | Claude Doc *WM2 FlowNode specification* (https://claude.ai/artifact/3P3VsW5yTAT4LYJqb7EdM8), 2026-12-13 |
+| Schematic | **v0.2 (2026-12-13)**, 67 parts, redrawn in the wired house style: blocks A to F read left to right, with wires, junction dots and a note per block. Rails (GND, +3V3, VBAT, VSOL, V5_SENS) are power symbols; labels only where a signal crosses blocks. ERC reports 0 violations, and KiCad's netlist matches `design.py` pin for pin (34 nets). |
+| v0.2 part changes | 0805/1206 hand-solder footprints; flow-input TVS SMAJ6.0A (SMA, was SOD-323); D1/D4 SS34 (SMC); L1 CD54 22 uH (**footprint is a 5040 stand-in; make a CD54 footprint before the PCB**). |
+| PCB | Not started. Target 100 x 60 mm; measure the box floor and bosses first. |
 
 ## Pin map (ESP32-C3)
 
@@ -44,5 +46,5 @@ The charger, LDO and battery circuit is the same as TH2-FieldNode.
 
 ```bash
 cd products/WM2-watermaster/hardware/FlowNode
-python3 tools/gen_sch.py      # schematic, FN.kicad_sym, tools/netlist.json
+python3 tools/gen_sch.py      # checks every pin's net, then writes the schematic, FN.kicad_sym, tools/netlist.json
 ```
