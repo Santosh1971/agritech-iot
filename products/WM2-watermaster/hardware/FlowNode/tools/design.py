@@ -184,23 +184,29 @@ wire("R21.2", "R22.1")
 pwr("V5_SENS", (134.62, 220.98))
 
 # =========================== F. Flow inputs x3 ===========================
-note(213.36, 182.88, "F. FLOW INPUTS (x3)   terminal pins: 1 = +5V, 2 = SIG, 3 = GND",
+note(154.94, 182.88, "F. FLOW INPUTS (x3)   terminal pins: 1 = +5V, 2 = SIG, 3 = GND",
      "YF Hall sensor. 4.7k pull-up to V5_SENS, SMAJ6.0A clamp, 10k / 22k divider -> ~3.0 V high at the C3.",
+     "Flow LED (1.5k + LED from V5_SENS to SIG) blinks with every pulse while the sensor is powered.",
      "Sensors are unpowered between samples, so each input then reads low and draws nothing.")
 for n in range(1, 4):
-    x0, y0 = 215.9 + 66.04 * (n - 1), 220.98
+    x0, y0 = 157.48 + 72.39 * (n - 1), 220.98
     sig, gpio = "FLOW%d_SIG" % n, "FLOW%d" % n
     J, RPU, TVS, RS, RPD, CF = "J%d" % (4 + n), "R%d" % (20 + 3 * n), "D%d" % (4 + n), "R%d" % (21 + 3 * n), "R%d" % (22 + 3 * n), "C%d" % (14 + n)
+    RL, DL = "R%d" % (31 + n), "D%d" % (7 + n)
     part(J, "Connector:Screw_Terminal_01x03", "FLOW%d" % n, TB3, (x0, y0), {"1": "V5_SENS", "2": sig, "3": "GND"}, mirror="y")
-    part(RPU, "Device:R", "4.7k", R0805, (x0 + 15.24, y0 - 3.81), {"1": "V5_SENS", "2": sig})
-    part(TVS, "Diode:SMAJ6.0A", "SMAJ6.0A", SMA, (x0 + 22.86, y0 + 3.81), {"1": sig, "2": "GND"}, rot=270)
-    part(RS, "Device:R", "10k", R0805, (x0 + 30.48, y0), {"1": sig, "2": gpio}, rot=90)
-    part(RPD, "Device:R", "22k", R0805, (x0 + 38.1, y0 + 3.81), {"1": gpio, "2": "GND"})
-    part(CF, "Device:C", "1n", C0805, (x0 + 48.26, y0 + 3.81), {"1": gpio, "2": "GND"})
-    wire(J + ".2", RS + ".1")                             # SIG line through pull-up and TVS taps
-    wire(RS + ".2", (x0 + 53.34, y0))
-    label(gpio, (x0 + 53.34, y0), 0)
-    wire(J + ".1", (x0 + 7.62, y0 - 2.54), (x0 + 7.62, y0 - 7.62), RPU + ".1"); pwr("V5_SENS", (x0 + 15.24, y0 - 7.62))
+    part(RPU, "Device:R", "4.7k", R0805, (x0 + 15.24, y0 - 11.43), {"1": "V5_SENS", "2": sig})
+    part(RL, "Device:R", "1.5k", R0805, (x0 + 25.4, y0 - 11.43), {"1": "V5_SENS", "2": "FLED%d" % n})
+    part(DL, "Device:LED", "GREEN", LED0805, (x0 + 25.4, y0 - 3.81), {"A": "FLED%d" % n, "K": sig}, rot=90)
+    part(TVS, "Diode:SMAJ6.0A", "SMAJ6.0A", SMA, (x0 + 30.48, y0 + 3.81), {"1": sig, "2": "GND"}, rot=270)
+    part(RS, "Device:R", "10k", R0805, (x0 + 38.1, y0), {"1": sig, "2": gpio}, rot=90)
+    part(RPD, "Device:R", "22k", R0805, (x0 + 45.72, y0 + 3.81), {"1": gpio, "2": "GND"})
+    part(CF, "Device:C", "1n", C0805, (x0 + 55.88, y0 + 3.81), {"1": gpio, "2": "GND"})
+    wire(J + ".2", RS + ".1")                             # SIG line: pull-up, LED and TVS tap onto it
+    wire(RPU + ".2", (x0 + 15.24, y0))
+    wire(RS + ".2", (x0 + 60.96, y0))
+    label(gpio, (x0 + 60.96, y0), 0)
+    wire(J + ".1", (x0 + 7.62, y0 - 2.54), (x0 + 7.62, y0 - 15.24), RPU + ".1", RL + ".1")   # switched 5 V
+    pwr("V5_SENS", (x0 + 25.4, y0 - 15.24))
     wire(J + ".3", (x0 + 7.62, y0 + 2.54), (x0 + 7.62, y0 + 7.62)); pwr("GND", (x0 + 7.62, y0 + 7.62))
 
 # ERC drive flags: rails get a flag + symbol off to the side; wired nets ("WIRE") get a flag on the wire itself

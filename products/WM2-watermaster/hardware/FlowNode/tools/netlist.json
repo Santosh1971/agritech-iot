@@ -3,7 +3,7 @@
   "ref": "J1",
   "fp": "Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal",
   "value": "SOLAR 5V",
-  "uuid": "33647596-e75b-421d-8f45-67562d68bbcc",
+  "uuid": "3436cb19-ec5a-4d11-8032-d249754b05bc",
   "pads": {
    "1": "/SOL_RAW",
    "2": "GND"
@@ -15,7 +15,7 @@
   "ref": "D1",
   "fp": "Diode_SMD:D_SMC_Handsoldering",
   "value": "SS34",
-  "uuid": "e475bf68-0f75-4120-8127-6e7b86102ded",
+  "uuid": "498256cf-234f-4d4e-b56c-48511595664d",
   "pads": {
    "1": "VSOL",
    "2": "/SOL_RAW"
@@ -27,7 +27,7 @@
   "ref": "D2",
   "fp": "Diode_SMD:D_SMA_Handsoldering",
   "value": "SMAJ5.0A",
-  "uuid": "d77073b6-1a8f-4b0e-ae45-e117cd50ca23",
+  "uuid": "2cc6e262-5fbf-447c-b73d-77d1ac1d9475",
   "pads": {
    "1": "VSOL",
    "2": "GND"
@@ -39,7 +39,7 @@
   "ref": "C1",
   "fp": "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
   "value": "10u",
-  "uuid": "17470433-7d30-4774-97c2-e802104ca4ca",
+  "uuid": "f6756308-0855-416c-8992-9d9abfd8c91e",
   "pads": {
    "1": "VSOL",
    "2": "GND"
@@ -51,7 +51,7 @@
   "ref": "R4",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "5.1k",
-  "uuid": "8fc06264-1eae-4251-9ce2-316b8e9c1aca",
+  "uuid": "ba37dffd-c65e-4e07-a843-692617b28ef9",
   "pads": {
    "1": "VSOL",
    "2": "/CHG_TEMP"
@@ -63,7 +63,7 @@
   "ref": "J3",
   "fp": "Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal",
   "value": "NTC 10k",
-  "uuid": "c9bea6a6-50b2-406e-8d2c-f2f6014c19e6",
+  "uuid": "025d43c0-f09d-4178-86d2-291260e78193",
   "pads": {
    "1": "/CHG_TEMP",
    "2": "GND"
@@ -75,7 +75,7 @@
   "ref": "R3",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "3.9k",
-  "uuid": "e9d43a01-7ce4-49ca-b049-dc462d46266b",
+  "uuid": "40a39ec3-9ed8-4571-b14b-4a8b6085e10a",
   "pads": {
    "1": "/ISET",
    "2": "GND"
@@ -87,7 +87,7 @@
   "ref": "U2",
   "fp": "Package_SO:SOIC-8-1EP_3.9x4.9mm_P1.27mm_EP2.41x3.3mm_ThermalVias",
   "value": "CN3058E",
-  "uuid": "0f04fb2a-3148-4eaf-af2e-f567128c6ff8",
+  "uuid": "2576feef-667a-4343-aac0-8655a27233ea",
   "pads": {
    "4": "VSOL",
    "8": "VSOL",
@@ -107,7 +107,7 @@
   "ref": "C2",
   "fp": "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
   "value": "10u",
-  "uuid": "8f187c40-272e-45e7-951f-86f2e9f8a14c",
+  "uuid": "0253d3a5-5290-4870-aad4-02536c480296",
   "pads": {
    "1": "VBAT",
    "2": "GND"
@@ -119,7 +119,7 @@
   "ref": "J2",
   "fp": "Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal",
   "value": "LiFePO4 32700",
-  "uuid": "ba49b936-9a0b-4d6f-b04e-5175b81dc076",
+  "uuid": "7b66c854-269f-482f-a35e-821a09ea5f9a",
   "pads": {
    "1": "/VBAT_RAW",
    "2": "GND"
@@ -131,7 +131,7 @@
   "ref": "Q1",
   "fp": "Package_TO_SOT_SMD:SOT-23_Handsoldering",
   "value": "AO3401A",
-  "uuid": "af5e1b19-20ba-4fdb-a292-49edc73f72b2",
+  "uuid": "a9d4f801-0364-4204-a842-b2615f077557",
   "pads": {
    "1": "/Q1_G",
    "2": "VBAT",
@@ -144,7 +144,7 @@
   "ref": "R7",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "100k",
-  "uuid": "4283810a-dadb-4b0e-8453-57c5ff14a30c",
+  "uuid": "2c227bac-5f28-40f1-95aa-2a2de37e820a",
   "pads": {
    "1": "/Q1_G",
    "2": "GND"
@@ -156,7 +156,7 @@
   "ref": "C3",
   "fp": "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder",
   "value": "47u",
-  "uuid": "df28523c-d0dc-4bf3-b6eb-1f53aac13a5d",
+  "uuid": "864b601b-c09b-409c-8c82-96165f715f43",
   "pads": {
    "1": "VBAT",
    "2": "GND"
@@ -168,7 +168,7 @@
   "ref": "U3",
   "fp": "Package_TO_SOT_SMD:SOT-23-5_HandSoldering",
   "value": "RT9080-33GJ5",
-  "uuid": "e4004c5b-a665-48c9-9e02-438b0d7dfbec",
+  "uuid": "ffba112a-a412-4309-97c5-214715567e65",
   "pads": {
    "1": "VBAT",
    "3": "VBAT",
@@ -182,7 +182,7 @@
   "ref": "C4",
   "fp": "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
   "value": "22u",
-  "uuid": "ad6b013a-bd27-4dca-a192-26cc003e0cd0",
+  "uuid": "9d88b001-db55-49da-983b-c21a74aebbfb",
   "pads": {
    "1": "+3V3",
    "2": "GND"
@@ -194,7 +194,7 @@
   "ref": "C5",
   "fp": "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
   "value": "100n",
-  "uuid": "33889156-6bce-439e-8763-ccd6649aead7",
+  "uuid": "a945956e-cd4b-4399-8237-c6b556d61f56",
   "pads": {
    "1": "+3V3",
    "2": "GND"
@@ -206,7 +206,7 @@
   "ref": "R8",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "2.2M",
-  "uuid": "daa43ba0-9922-48fd-97a6-3c251f427797",
+  "uuid": "32c01646-c7d5-4835-b8e5-bfaf7d736b7d",
   "pads": {
    "1": "VBAT",
    "2": "/VBAT_ADC"
@@ -218,7 +218,7 @@
   "ref": "R9",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "2.2M",
-  "uuid": "22bb1307-85c9-43e9-bd68-ed4b81b10758",
+  "uuid": "6128985a-e4b6-4cab-9966-894c79a66c84",
   "pads": {
    "1": "/VBAT_ADC",
    "2": "GND"
@@ -230,7 +230,7 @@
   "ref": "C6",
   "fp": "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
   "value": "100n",
-  "uuid": "f0ebc9f3-2a61-4415-8126-c6b13c662c58",
+  "uuid": "edef0dbc-c06f-4012-b27b-e4a9e98836e3",
   "pads": {
    "1": "/VBAT_ADC",
    "2": "GND"
@@ -242,7 +242,7 @@
   "ref": "R10",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "1M",
-  "uuid": "6ac1db06-0c88-41a9-8e45-e9a7b5bb1f53",
+  "uuid": "ae146c37-c486-484d-a1ae-266d878fff66",
   "pads": {
    "1": "VSOL",
    "2": "/VSOL_ADC"
@@ -254,7 +254,7 @@
   "ref": "R11",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "470k",
-  "uuid": "73ffa81f-3bdb-44a5-bdac-1c6f3d7ee04f",
+  "uuid": "ad767b0d-9d0a-4d26-adb1-78346190ab98",
   "pads": {
    "1": "/VSOL_ADC",
    "2": "GND"
@@ -266,7 +266,7 @@
   "ref": "C7",
   "fp": "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
   "value": "100n",
-  "uuid": "3e011a4a-e09f-4293-a320-8c720fbe41f6",
+  "uuid": "3cd64070-c2c1-44fc-971d-5cfadf7f016b",
   "pads": {
    "1": "/VSOL_ADC",
    "2": "GND"
@@ -278,7 +278,7 @@
   "ref": "U1",
   "fp": "RF_Module:ESP32-C3-WROOM-02",
   "value": "ESP32-C3-WROOM-02-N4",
-  "uuid": "aa4f4d4b-6dc0-4edd-a633-8a906136e86d",
+  "uuid": "5cc482f4-c39a-4736-aa79-8f3ca6cccd18",
   "pads": {
    "1": "+3V3",
    "19": "GND",
@@ -307,7 +307,7 @@
   "ref": "C8",
   "fp": "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
   "value": "10u",
-  "uuid": "fe639fd1-8617-4f95-af16-d453e73b3c3b",
+  "uuid": "30015e66-e586-4aaf-b2fc-7d28b831bb80",
   "pads": {
    "1": "+3V3",
    "2": "GND"
@@ -319,7 +319,7 @@
   "ref": "C9",
   "fp": "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
   "value": "100n",
-  "uuid": "707ae888-807e-4fca-b742-8f7c186b449a",
+  "uuid": "2eda934d-8199-4f9f-9a7b-07ab5aa7aa51",
   "pads": {
    "1": "+3V3",
    "2": "GND"
@@ -331,7 +331,7 @@
   "ref": "R13",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "10k",
-  "uuid": "c2aebb3c-f6ed-4c78-837d-8a34ade5b0c3",
+  "uuid": "8f081835-2969-46bb-97ee-bd2bc00c0e4f",
   "pads": {
    "1": "+3V3",
    "2": "/EN"
@@ -343,7 +343,7 @@
   "ref": "C10",
   "fp": "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
   "value": "1u",
-  "uuid": "68d20109-bd82-412f-b966-6b22d9642bb5",
+  "uuid": "396c314f-dc40-4527-929b-f373255c9779",
   "pads": {
    "1": "/EN",
    "2": "GND"
@@ -355,7 +355,7 @@
   "ref": "R14",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "10k",
-  "uuid": "6c290796-27d4-4ac2-a283-e96d382b7e26",
+  "uuid": "2a2feed5-e51b-4d91-aaf0-2c989f86e5ab",
   "pads": {
    "1": "+3V3",
    "2": "/BOOT"
@@ -367,7 +367,7 @@
   "ref": "SW1",
   "fp": "Button_Switch_SMD:SW_SPST_TL3342",
   "value": "BOOT",
-  "uuid": "4f299734-84b8-42aa-b03e-cd59095e8b91",
+  "uuid": "6adab618-9377-4884-ba37-7885fa5a0847",
   "pads": {
    "1": "/BOOT",
    "2": "GND"
@@ -379,7 +379,7 @@
   "ref": "R18",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "1M",
-  "uuid": "0a6ce223-c789-4345-899f-ca25a289849f",
+  "uuid": "471dd5fd-ca9f-4f81-8549-585a4a4f764e",
   "pads": {
    "1": "+3V3",
    "2": "/REED"
@@ -391,7 +391,7 @@
   "ref": "SW2",
   "fp": "Diode_THT:D_DO-35_SOD27_P10.16mm_Horizontal",
   "value": "Reed",
-  "uuid": "4372388b-cc17-4125-ad20-dfa6ee6018f3",
+  "uuid": "e7d416f3-d9de-4217-9c36-a0ce6267fb0a",
   "pads": {
    "1": "/REED",
    "2": "GND"
@@ -403,7 +403,7 @@
   "ref": "C11",
   "fp": "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
   "value": "100n",
-  "uuid": "88f93701-d64e-4292-add1-ebf9d557d45d",
+  "uuid": "0bbb234c-b828-42c8-846c-5708dc74131e",
   "pads": {
    "1": "/REED",
    "2": "GND"
@@ -415,7 +415,7 @@
   "ref": "R17",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "1k",
-  "uuid": "9837e6fd-6cb8-4762-a17b-5631317dd7be",
+  "uuid": "7df6c957-2de0-4920-ab13-83423cad9e80",
   "pads": {
    "1": "/LED",
    "2": "/LED_A"
@@ -427,7 +427,7 @@
   "ref": "D3",
   "fp": "LED_SMD:LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder",
   "value": "GREEN",
-  "uuid": "a1782988-fb6f-4fb8-bb69-51994f4a2d4a",
+  "uuid": "9b24ad37-80e8-487b-834f-2bab22910092",
   "pads": {
    "2": "/LED_A",
    "1": "GND"
@@ -439,7 +439,7 @@
   "ref": "R15",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "10k",
-  "uuid": "8189c6a3-272d-4a68-b2a1-9e49e0624627",
+  "uuid": "6352cef5-b0cf-46d1-b750-217f6f085738",
   "pads": {
    "1": "+3V3",
    "2": "/IO2_PU"
@@ -451,7 +451,7 @@
   "ref": "R16",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "10k",
-  "uuid": "9e9f7848-7dba-43f7-88fc-c615712f1027",
+  "uuid": "a226d195-e6bd-479b-b7f8-6251bdce8333",
   "pads": {
    "1": "+3V3",
    "2": "/IO8_PU"
@@ -463,7 +463,7 @@
   "ref": "J4",
   "fp": "Connector_PinHeader_1.27mm:PinHeader_1x08_P1.27mm_Vertical",
   "value": "PROG",
-  "uuid": "10866b89-b7c9-4442-976b-f521514b3983",
+  "uuid": "86bab21b-5eb2-4727-9ec8-d3b6bcd02b74",
   "pads": {
    "1": "+3V3",
    "2": "GND",
@@ -481,7 +481,7 @@
   "ref": "R20",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "100k",
-  "uuid": "90a7d014-8e10-4d1f-a5e6-331fa6b79756",
+  "uuid": "2d2f17ad-85b6-4e30-9b14-67de45d0e6df",
   "pads": {
    "1": "/SENS_EN",
    "2": "GND"
@@ -493,7 +493,7 @@
   "ref": "Q3",
   "fp": "Package_TO_SOT_SMD:SOT-23_Handsoldering",
   "value": "2N7002",
-  "uuid": "84a336fb-f497-4856-9e7b-e62a1f0306f6",
+  "uuid": "45c62c4b-3e93-4d74-8a86-674363c214e4",
   "pads": {
    "1": "/SENS_EN",
    "3": "/SENS_G",
@@ -506,7 +506,7 @@
   "ref": "R19",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "100k",
-  "uuid": "b4a49baa-f113-45c1-96cc-07e37407867e",
+  "uuid": "5bb0e069-dcf3-41c5-99f5-df1eb81934ca",
   "pads": {
    "1": "VBAT",
    "2": "/SENS_G"
@@ -518,7 +518,7 @@
   "ref": "Q2",
   "fp": "Package_TO_SOT_SMD:SOT-23_Handsoldering",
   "value": "AO3401A",
-  "uuid": "d6e4d099-f66e-4b01-a0a8-f2c83197bc2d",
+  "uuid": "be703bb3-3e3b-40d6-b3c5-ba7230c3ad71",
   "pads": {
    "1": "/SENS_G",
    "2": "VBAT",
@@ -531,7 +531,7 @@
   "ref": "C12",
   "fp": "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
   "value": "10u",
-  "uuid": "b8928ef5-c33a-44a4-b659-7fd222ee9ba0",
+  "uuid": "7e5963f7-dbbc-4177-ac3d-f776cf8a86f3",
   "pads": {
    "1": "/BOOST_IN",
    "2": "GND"
@@ -543,7 +543,7 @@
   "ref": "L1",
   "fp": "Inductor_SMD:L_Sunlord_SWPA5040S",
   "value": "22u CD54",
-  "uuid": "bb9badd4-a0a1-4085-bd33-e47e79583697",
+  "uuid": "ae65591d-fe3c-4fa6-8459-f27d89772960",
   "pads": {
    "1": "/BOOST_IN",
    "2": "/BOOST_SW"
@@ -555,7 +555,7 @@
   "ref": "U4",
   "fp": "Package_TO_SOT_SMD:SOT-23-6_Handsoldering",
   "value": "MT3608",
-  "uuid": "0680e422-6537-4b2e-8d63-252aa1363a3d",
+  "uuid": "af7f4c35-1c7b-4040-8020-d18eb3e0add1",
   "pads": {
    "5": "/BOOST_IN",
    "4": "/BOOST_IN",
@@ -570,7 +570,7 @@
   "ref": "D4",
   "fp": "Diode_SMD:D_SMC_Handsoldering",
   "value": "SS34",
-  "uuid": "10a3ae47-f8ca-4cd5-94a2-59c7fec2e651",
+  "uuid": "0679f19d-b8ec-449d-ae30-7bc68823d849",
   "pads": {
    "2": "/BOOST_SW",
    "1": "V5_SENS"
@@ -582,7 +582,7 @@
   "ref": "R21",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "22k",
-  "uuid": "25fd4d34-0780-4c9f-a223-4a6f4c1ffac8",
+  "uuid": "bed0a999-1ea5-4b0d-bb96-b6174cc87f4a",
   "pads": {
    "1": "V5_SENS",
    "2": "/BOOST_FB"
@@ -594,7 +594,7 @@
   "ref": "R22",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "3.0k",
-  "uuid": "219fecb2-ccf9-4b14-8390-42e25a0f7107",
+  "uuid": "c5287377-183b-4e81-bd46-090ceefbbea8",
   "pads": {
    "1": "/BOOST_FB",
    "2": "GND"
@@ -606,7 +606,7 @@
   "ref": "C13",
   "fp": "Capacitor_SMD:C_1206_3216Metric_Pad1.33x1.80mm_HandSolder",
   "value": "22u",
-  "uuid": "c6f71e91-c757-4b78-b343-f1b7ec500bfc",
+  "uuid": "a10cc4f7-3b84-4e26-86e3-b2c0827f9b15",
   "pads": {
    "1": "V5_SENS",
    "2": "GND"
@@ -618,7 +618,7 @@
   "ref": "C14",
   "fp": "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
   "value": "100n",
-  "uuid": "d2891ffa-1ca5-4e98-95b9-f289d99139eb",
+  "uuid": "6ffa675e-bc77-4745-8f5d-ddf75fe9bc4a",
   "pads": {
    "1": "V5_SENS",
    "2": "GND"
@@ -630,7 +630,7 @@
   "ref": "J5",
   "fp": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal",
   "value": "FLOW1",
-  "uuid": "f8fad95a-919d-4013-9b61-60e35de5ad5f",
+  "uuid": "1a60bca0-430c-49ee-be21-d01168e75204",
   "pads": {
    "1": "V5_SENS",
    "2": "/FLOW1_SIG",
@@ -643,7 +643,7 @@
   "ref": "R23",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "4.7k",
-  "uuid": "11692671-0b41-4d94-802a-153c91319c0a",
+  "uuid": "8bb670b2-ff7c-4298-ad98-0325680a3475",
   "pads": {
    "1": "V5_SENS",
    "2": "/FLOW1_SIG"
@@ -652,10 +652,34 @@
   "in_bom": true
  },
  {
+  "ref": "R32",
+  "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+  "value": "1.5k",
+  "uuid": "a462ab89-02d5-42a8-a8fd-64209bc621c2",
+  "pads": {
+   "1": "V5_SENS",
+   "2": "/FLED1"
+  },
+  "nc": {},
+  "in_bom": true
+ },
+ {
+  "ref": "D8",
+  "fp": "LED_SMD:LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder",
+  "value": "GREEN",
+  "uuid": "be2d33b5-4808-47d6-8911-1b4f430d8b43",
+  "pads": {
+   "2": "/FLED1",
+   "1": "/FLOW1_SIG"
+  },
+  "nc": {},
+  "in_bom": true
+ },
+ {
   "ref": "D5",
   "fp": "Diode_SMD:D_SMA_Handsoldering",
   "value": "SMAJ6.0A",
-  "uuid": "2fec9228-17c9-4edc-b3b5-63bc9773dc65",
+  "uuid": "a44ff9a9-6f47-4abb-a31e-387cdaf1347a",
   "pads": {
    "1": "/FLOW1_SIG",
    "2": "GND"
@@ -667,7 +691,7 @@
   "ref": "R24",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "10k",
-  "uuid": "d64ca3b3-e34f-4d3e-923a-7f0ab51a3a19",
+  "uuid": "0e225304-684d-4ab1-a9c6-4c6f3897926c",
   "pads": {
    "1": "/FLOW1_SIG",
    "2": "/FLOW1"
@@ -679,7 +703,7 @@
   "ref": "R25",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "22k",
-  "uuid": "c4243ed0-0f2c-4b3a-a9b0-f1316bcd4025",
+  "uuid": "d5789466-0e5f-44b4-b9f3-55840caf3507",
   "pads": {
    "1": "/FLOW1",
    "2": "GND"
@@ -691,7 +715,7 @@
   "ref": "C15",
   "fp": "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
   "value": "1n",
-  "uuid": "f32c6b20-864d-4ff9-b1c9-5ca3fa05d4f4",
+  "uuid": "2b073aaa-dd3e-4f68-93d0-7c3ec63ca198",
   "pads": {
    "1": "/FLOW1",
    "2": "GND"
@@ -703,7 +727,7 @@
   "ref": "J6",
   "fp": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal",
   "value": "FLOW2",
-  "uuid": "1d2aba72-1850-43f6-800c-db03b6ebd113",
+  "uuid": "8e768be8-aca5-4284-ab02-5e2fdf3335e5",
   "pads": {
    "1": "V5_SENS",
    "2": "/FLOW2_SIG",
@@ -716,7 +740,7 @@
   "ref": "R26",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "4.7k",
-  "uuid": "cf52f43d-e915-408b-b79a-3f7d1171de6d",
+  "uuid": "2c08b4bb-059a-4097-9c0d-650bdfda15b1",
   "pads": {
    "1": "V5_SENS",
    "2": "/FLOW2_SIG"
@@ -725,10 +749,34 @@
   "in_bom": true
  },
  {
+  "ref": "R33",
+  "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+  "value": "1.5k",
+  "uuid": "45659c93-1171-40f9-8234-6552f73c1d4d",
+  "pads": {
+   "1": "V5_SENS",
+   "2": "/FLED2"
+  },
+  "nc": {},
+  "in_bom": true
+ },
+ {
+  "ref": "D9",
+  "fp": "LED_SMD:LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder",
+  "value": "GREEN",
+  "uuid": "b8df705b-2424-43df-ba93-167fc72a5d36",
+  "pads": {
+   "2": "/FLED2",
+   "1": "/FLOW2_SIG"
+  },
+  "nc": {},
+  "in_bom": true
+ },
+ {
   "ref": "D6",
   "fp": "Diode_SMD:D_SMA_Handsoldering",
   "value": "SMAJ6.0A",
-  "uuid": "1c4e3f1b-0997-4362-9c95-065b73db14d0",
+  "uuid": "314f178d-8426-482c-9fa0-d657f3fb3aa4",
   "pads": {
    "1": "/FLOW2_SIG",
    "2": "GND"
@@ -740,7 +788,7 @@
   "ref": "R27",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "10k",
-  "uuid": "e9c49549-77c3-4e9a-af15-9fb2590030cc",
+  "uuid": "18ec474b-21b3-4379-ba87-ac53b5bb1cea",
   "pads": {
    "1": "/FLOW2_SIG",
    "2": "/FLOW2"
@@ -752,7 +800,7 @@
   "ref": "R28",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "22k",
-  "uuid": "011301e1-4d44-4ac0-99d5-6db673b84346",
+  "uuid": "8e19f9b0-9c79-4546-9c45-750a07e35559",
   "pads": {
    "1": "/FLOW2",
    "2": "GND"
@@ -764,7 +812,7 @@
   "ref": "C16",
   "fp": "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
   "value": "1n",
-  "uuid": "490c27b9-b317-4e56-b369-ceea93f1c160",
+  "uuid": "39e87fea-e0a0-41fb-923d-f994c1c970c7",
   "pads": {
    "1": "/FLOW2",
    "2": "GND"
@@ -776,7 +824,7 @@
   "ref": "J7",
   "fp": "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal",
   "value": "FLOW3",
-  "uuid": "da97596d-4ab1-41f0-bb9e-a370815ab2e1",
+  "uuid": "a24bb5e9-d54d-4039-9408-1ffc86a55c18",
   "pads": {
    "1": "V5_SENS",
    "2": "/FLOW3_SIG",
@@ -789,7 +837,7 @@
   "ref": "R29",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "4.7k",
-  "uuid": "efc34820-6385-4f52-9fba-7c68b22a3a2b",
+  "uuid": "de1bbdde-b527-4391-90c0-cd7c30d50c99",
   "pads": {
    "1": "V5_SENS",
    "2": "/FLOW3_SIG"
@@ -798,10 +846,34 @@
   "in_bom": true
  },
  {
+  "ref": "R34",
+  "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
+  "value": "1.5k",
+  "uuid": "3cc60cf8-9540-44f8-a253-c8800384f3b7",
+  "pads": {
+   "1": "V5_SENS",
+   "2": "/FLED3"
+  },
+  "nc": {},
+  "in_bom": true
+ },
+ {
+  "ref": "D10",
+  "fp": "LED_SMD:LED_0805_2012Metric_Pad1.15x1.40mm_HandSolder",
+  "value": "GREEN",
+  "uuid": "069d776f-09d8-4fd4-a389-6767455ec137",
+  "pads": {
+   "2": "/FLED3",
+   "1": "/FLOW3_SIG"
+  },
+  "nc": {},
+  "in_bom": true
+ },
+ {
   "ref": "D7",
   "fp": "Diode_SMD:D_SMA_Handsoldering",
   "value": "SMAJ6.0A",
-  "uuid": "bae91ad2-21e8-4755-895f-1bc0d1279e21",
+  "uuid": "618f8cbd-f350-4bde-b39a-095664fdea56",
   "pads": {
    "1": "/FLOW3_SIG",
    "2": "GND"
@@ -813,7 +885,7 @@
   "ref": "R30",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "10k",
-  "uuid": "6bf3d366-bbd3-47f1-9382-d7368606f3a1",
+  "uuid": "b4e9859e-4ca4-4c3f-ba55-2f265129dfa6",
   "pads": {
    "1": "/FLOW3_SIG",
    "2": "/FLOW3"
@@ -825,7 +897,7 @@
   "ref": "R31",
   "fp": "Resistor_SMD:R_0805_2012Metric_Pad1.20x1.40mm_HandSolder",
   "value": "22k",
-  "uuid": "0fa1e3e9-d8ea-4edd-8938-8666a3691c88",
+  "uuid": "76c8c02d-5646-47a4-bc78-813e74303744",
   "pads": {
    "1": "/FLOW3",
    "2": "GND"
@@ -837,7 +909,7 @@
   "ref": "C17",
   "fp": "Capacitor_SMD:C_0805_2012Metric_Pad1.18x1.45mm_HandSolder",
   "value": "1n",
-  "uuid": "7ebdf4ab-9c5c-465d-b421-5796ba5fa3d3",
+  "uuid": "444a3775-9434-4940-9dce-c53db47a95bb",
   "pads": {
    "1": "/FLOW3",
    "2": "GND"
